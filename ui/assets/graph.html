@@ -9,13 +9,13 @@
 
   .vis-tooltip {
     background-color: #111111 !important;
-    border: 1px solid #00ff9944 !important;
+    border: 1px solid #ff4d5f44 !important;
     border-radius: 0 !important;
     color: #e0e0e0 !important;
     font-family: 'JetBrains Mono', monospace !important;
     font-size: 11px !important;
     padding: 10px 12px !important;
-    box-shadow: 0 0 12px #00ff9922 !important;
+    box-shadow: 0 0 12px #ff4d5f22 !important;
     max-width: 260px !important;
   }
 
@@ -86,7 +86,7 @@
     margin-bottom: 3px;
   }
   #topo-panel .tp-label { color: #333; }
-  #topo-panel .tp-value { color: #00ff9977; text-align: right; font-size: 10px; }
+  #topo-panel .tp-value { color: #ff4d5f77; text-align: right; font-size: 10px; }
 
   #layout-btn {
     position: absolute;
@@ -103,8 +103,8 @@
     letter-spacing: 1px;
     user-select: none;
   }
-  #layout-btn:hover { border-color: #00ff9966; color: #00ff9988; }
-  #layout-btn.active { border-color: #00ff9944; color: #00ff9966; }
+  #layout-btn:hover { border-color: #ff4d5f66; color: #ff4d5f88; }
+  #layout-btn.active { border-color: #ff4d5f44; color: #ff4d5f66; }
 </style>
 <link rel="stylesheet" href="vis-network.min.css">
 <script src="vis-network.min.js"></script>
@@ -120,7 +120,7 @@
 </div>
 
 <div id="legend">
-  <div class="item"><div class="dot" style="border-color:#00ff99;background:#003322"></div> Gateway</div>
+  <div class="item"><div class="dot" style="border-color:#ff4d5f;background:#3d141c"></div> Gateway</div>
   <div class="item"><div class="dot" style="border-color:#00ccff;background:#001a33"></div> Router</div>
   <div class="item"><div class="dot" style="border-color:#ff9900;background:#332200"></div> Access Point</div>
   <div class="item"><div class="dot" style="border-color:#00aaff;background:#001a2e"></div> Switch</div>
@@ -166,7 +166,7 @@ function toggleLayout() {
 
 function getRoleStyle(role) {
   const styles = {
-    gateway:   { bg: "#003322", border: "#00ff99", size: 30, label: "GATEWAY" },
+    gateway:   { bg: "#3d141c", border: "#ff4d5f", size: 30, label: "GATEWAY" },
     router:    { bg: "#001a33", border: "#00ccff", size: 24, label: "ROUTER" },
     ap:        { bg: "#332200", border: "#ff9900", size: 22, label: "ACCESS POINT" },
     switch:    { bg: "#001a2e", border: "#00aaff", size: 22, label: "SWITCH" },
@@ -257,7 +257,7 @@ function getEdgeStyle(type) {
   };
   return {
     dashes: false,
-    color: { color: "#1a1a1a", highlight: "#00ff9944", hover: "#252525" },
+    color: { color: "#1a1a1a", highlight: "#ff4d5f44", hover: "#252525" },
     arrows: { to: { enabled: true, scaleFactor: 0.35, type: "arrow" } },
     width: 1,
     smooth: { type: "curvedCW", roundness: 0.12 },
@@ -368,8 +368,8 @@ function _drawSubnetBoxes(ctx) {
 
     ctx.save();
     ctx.setLineDash([5, 5]);
-    ctx.strokeStyle = "#00ff9918";
-    ctx.fillStyle = "#00ff9904";
+    ctx.strokeStyle = "#ff4d5f18";
+    ctx.fillStyle = "#ff4d5f04";
     ctx.lineWidth = 1;
     const r = 10;
     ctx.beginPath();
@@ -388,7 +388,7 @@ function _drawSubnetBoxes(ctx) {
 
     ctx.setLineDash([]);
     ctx.font = "9px monospace";
-    ctx.fillStyle = "#00ff9940";
+    ctx.fillStyle = "#ff4d5f40";
     ctx.fillText(snet.network || "", x1 + 6, y1 + 13);
     ctx.restore();
   });
@@ -452,12 +452,12 @@ function _renderTopology(topology) {
       color: {
         background: style.bg,
         border: borderColor,
-        highlight: { background: style.bg, border: "#00ff99" },
+        highlight: { background: style.bg, border: "#ff4d5f" },
         hover: { background: style.bg, border: borderColor },
       },
       size: style.size,
       font: {
-        color: flagged ? "#ffcc00" : (role === "gateway" ? "#00ff99" : (isHighLevel ? "#aaaaaa" : "#666666")),
+        color: flagged ? "#ffcc00" : (role === "gateway" ? "#ff4d5f" : (isHighLevel ? "#aaaaaa" : "#666666")),
         size: 10,
         bold: role === "gateway" || flagged,
         face: "monospace",

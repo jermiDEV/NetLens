@@ -64,7 +64,7 @@ class LogoIniziale(QSplashScreen):
             x = (600 - logo.width()) // 2
             painter.drawPixmap(x, 40, logo)
 
-        painter.setPen(QColor("#00ff99"))
+        painter.setPen(QColor("#ff4d5f"))
         painter.setFont(QFont("JetBrains Mono" , 28, QFont.Weight.Bold))
         painter.drawText(
             pixmap.rect().adjusted(0,210,0,0),
@@ -88,7 +88,7 @@ class LogoIniziale(QSplashScreen):
             f"v{__version__} - loading..."
         )
 
-        painter.setPen(QColor("#00ff22"))
+        painter.setPen(QColor("#ff334d"))
         painter.drawRect(0,0,599,349)
         painter.end()
 
@@ -469,14 +469,14 @@ class MainWindow(QMainWindow):
             }
             QPushButton {
                 background-color: #1a1a2e;
-                color: #00ff99;
-                border: 1px solid #00ff99;
+                color: #ff4d5f;
+                border: 1px solid #ff4d5f;
                 padding: 6px 18px;
                 font-weight: bold;
                 letter-spacing: 1px;
             }
             QPushButton:hover {
-                background-color: #00ff99;
+                background-color: #ff4d5f;
                 color: #0d0d0d;
             }
             QPushButton:disabled {
@@ -489,14 +489,14 @@ class MainWindow(QMainWindow):
                 border: none;
             }
             QTableWidget::item:selected {
-                background-color: #00ff9922;
-                color: #00ff99;
+                background-color: #ff4d5f22;
+                color: #ff4d5f;
             }
             QHeaderView::section {
                 background-color: #0d0d0d;
-                color: #00ff99;
+                color: #ff4d5f;
                 border: none;
-                border-bottom: 1px solid #00ff99;
+                border-bottom: 1px solid #ff4d5f;
                 padding: 4px;
                 font-weight: bold;
                 letter-spacing: 1px;
@@ -506,7 +506,7 @@ class MainWindow(QMainWindow):
                 font-size: 12px;
             }
             QLabel#title_label {
-                color: #00ff99;
+                color: #ff4d5f;
                 font-size: 24px;
                 font-weight: bold;
                 letter-spacing: 4px;
@@ -612,7 +612,7 @@ class MainWindow(QMainWindow):
 
     def _set_active_nav(self, index):
         for i, (btn, path) in enumerate(self.nav_btns):
-            color = "#00ff99" if i == index else "#666666"
+            color = "#ffcc66" if i == index else "#666666"
             btn.setIcon(load_colored_svg(path, color))
 
     def _build_toolbar(self):
@@ -637,8 +637,8 @@ class MainWindow(QMainWindow):
                     font-size: 12px;
                 }
                 QLineEdit#subnet_label:focus {
-                    color: #00ff99;
-                    border-bottom: 1px solid #00ff99;
+                    color: #ff4d5f;
+                    border-bottom: 1px solid #ff4d5f;
                 }
         """)
 
@@ -653,14 +653,14 @@ class MainWindow(QMainWindow):
                     font-size: 11px;
                 }
                 QComboBox:hover {
-                    border-color: #00f999;
-                    color: #00ff99;
+                    border-color: #ff4d5f;
+                    color: #ff4d5f;
                 }
                 QComboBox QAbstractItemView {
                     background-color: #111111;
                     color: #aaaaaa;
-                    selection-background-color: #00ff99;
-                    selection-color: #00ff99;
+                    selection-background-color: #ff4d5f;
+                    selection-color: #ff4d5f;
                     border: 1px solid #1a1a1a;
                 }
         """)
@@ -777,7 +777,7 @@ class MainWindow(QMainWindow):
 
         target_label = QLabel("TARGET")
         target_label.setStyleSheet("""
-                color: #00ff99;
+                color: #ff4d5f;
                 font-size: 11px;
                 letter-spacing: 2px;
         """)
@@ -794,7 +794,7 @@ class MainWindow(QMainWindow):
                 font-family: 'JetBrains Mono', monospace;
             }
             QLineEdit:focus {
-                border: 1px solid #00ff99;
+                border: 1px solid #ff4d5f;
             }
         """)
         layout.addWidget(self.scan_target)
@@ -860,7 +860,7 @@ class MainWindow(QMainWindow):
 
             sec_label = QLabel(section_name)
             sec_label.setStyleSheet("""
-                    color: #00ff99;
+                    color: #ff4d5f;
                     font-size: 11px;
                     letter-spacing: 2px;
             """)
@@ -887,8 +887,8 @@ class MainWindow(QMainWindow):
                         background-color: #111;
                     }
                     QCheckBox::indicator:checked {
-                        background-color: #00ff99;
-                        border: 1px solid #00ff99;
+                        background-color: #ff4d5f;
+                        border: 1px solid #ff4d5f;
                     }
             """)
                 self._scan_checks[flag] = cb
@@ -902,7 +902,7 @@ class MainWindow(QMainWindow):
         layout.addSpacing(4)
 
         custom_label = QLabel("CUSTOM FLAGS")
-        custom_label.setStyleSheet("color: #00ff99; font-size: 11px; letter-spacing: 2px;")
+        custom_label.setStyleSheet("color: #ff4d5f; font-size: 11px; letter-spacing: 2px;")
         layout.addWidget(custom_label)
 
         self.custom_flags = QLineEdit()
@@ -917,7 +917,7 @@ class MainWindow(QMainWindow):
                     font-size: 11px;
                 }
                 QLineEdit:focus {
-                    border: 1px solid #00ff99;
+                    border: 1px solid #ff4d5f;
                 }
         """)
         layout.addWidget(self.custom_flags)
@@ -975,7 +975,7 @@ class MainWindow(QMainWindow):
         self.scan_output.setStyleSheet("""
                 QTextEdit {
                     background-color: #0a0a0a;
-                    color: #00ff99;
+                    color: #ff4d5f;
                     border: none;
                     font-family: 'JetBrains Mono', monospace;
                     font-size: 12px;
@@ -1006,7 +1006,7 @@ class MainWindow(QMainWindow):
         self.scan_cmd_label.setText("// " + " ".join(cmd))
         self.scan_cmd_label.setStyleSheet("""
                 background-color: #080808;
-                color: #00ff99;
+                color: #ff4d5f;
                 font-size: 11px;
                 padding: 8px 12px;
                 border-bottom: 1px solid #1a1a1a;
@@ -1072,14 +1072,14 @@ class MainWindow(QMainWindow):
                     font-size: 11px;
                 }
                 QComboBox:hover {
-                    border-color: #00ff99;
-                    color: #00ff99;
+                    border-color: #ff4d5f;
+                    color: #ff4d5f;
                 }
                 QComboBox QAbstractItemView {
                     background-color: #111111;
                     color: #aaaaaa;
-                    selection-background-color: #00ff22;
-                    selection-color: #00ff99;
+                    selection-background-color: #ff334d;
+                    selection-color: #ff4d5f;
                     border: 1px solid #1a1a1a;
                 }
         """)
@@ -1105,8 +1105,8 @@ class MainWindow(QMainWindow):
             QComboBox QAbstractItemView {
                 background-color: #111111;
                 color: #aaaaaa;
-                selection-background-color: #00ff9922;
-                selection-color: #00ff99;
+                selection-background-color: #ff4d5f22;
+                selection-color: #ff4d5f;
             }
         """)
         header_layout.addWidget(self.live_interval)
@@ -1127,13 +1127,13 @@ class MainWindow(QMainWindow):
                 font-weight: bold;
             }
             QPushButton:checked {
-                background-color: #003322;
-                color: #00ff99;
-                border: 1px solid #00ff99;
+                background-color: #3d141c;
+                color: #ff4d5f;
+                border: 1px solid #ff4d5f;
             }
             QPushButton:hover {
-                color: #00ff99;
-                border-color: #00ff99;
+                color: #ff4d5f;
+                border-color: #ff4d5f;
             }
             QPushButton:focus {
                 outline: 0;
@@ -1158,13 +1158,13 @@ class MainWindow(QMainWindow):
                 font-weight: bold;
             }
             QPushButton:checked {
-                background-color: #330022;
-                color: #ff00aa;
-                border: 1px solid #ff00aa;
+                background-color: #3d141c;
+                color: #ff3366;
+                border: 1px solid #ff3366;
             }
             QPushButton:hover {
-                color: #ff00aa;
-                border-color: #ff00aa;
+                color: #ff3366;
+                border-color: #ff3366;
             }
             QPushButton:focus {
                 outline: 0;
@@ -1452,13 +1452,13 @@ class MainWindow(QMainWindow):
         self.btn_ta_export.setStyleSheet("""
             QPushButton {
                 background-color: transparent;
-                color: #00ff99;
-                border: 1px solid #00ff99;
+                color: #ff4d5f;
+                border: 1px solid #ff4d5f;
                 padding: 4px 10px;
                 font-size: 10px;
                 font-weight: bold;
             }
-            QPushButton:hover { background-color: #001a0d; }
+            QPushButton:hover { background-color: #2a0d12; }
             QPushButton:disabled { color: #333; border-color: #222; }
         """)
         header_layout.addWidget(self.btn_ta_export)
@@ -1486,7 +1486,7 @@ class MainWindow(QMainWindow):
                 font-size: 11px;
                 font-family: 'JetBrains Mono', monospace;
             }
-            QLineEdit:focus { border-color: #00ff99; }
+            QLineEdit:focus { border-color: #ff4d5f; }
         """)
         self.ta_filter.textChanged.connect(self._ta_apply_filter)
         filter_layout.addWidget(self.ta_filter)
@@ -1642,7 +1642,7 @@ class MainWindow(QMainWindow):
     def _ta_add_row(self, pkt: dict):
         proto_colors = {
             "TCP":  "#1a1a2e",
-            "UDP":  "#1a2e1a",
+            "UDP":  "#2e1a1a",
             "ICMP": "#2e1a1a",
             "OTHER": "#111111",
         }
@@ -1665,7 +1665,7 @@ class MainWindow(QMainWindow):
             item = QTableWidgetItem(text)
             item.setBackground(bg)
             if col == 4:
-                colors = {"TCP": "#4488ff", "UDP": "#44cc88", "ICMP": "#ff8844", "OTHER": "#888888"}
+                colors = {"TCP": "#4488ff", "UDP": "#ff9988", "ICMP": "#ff8844", "OTHER": "#888888"}
                 item.setForeground(QColor(colors.get(pkt["proto"], "#888888")))
             self.ta_table.setItem(row, col, item)
 
@@ -1761,7 +1761,7 @@ class MainWindow(QMainWindow):
         layout.setSpacing(8)
 
         title = QLabel("DEVICE INFO")
-        title.setStyleSheet("color: #00ff99; font-size: 11px; letter-spacing: 2px;")
+        title.setStyleSheet("color: #ff4d5f; font-size: 11px; letter-spacing: 2px;")
         layout.addWidget(title)
 
         sep = QWidget()
@@ -1790,7 +1790,7 @@ class MainWindow(QMainWindow):
         layout.addSpacing(8)
 
         actions_label = QLabel("ACTIONS")
-        actions_label.setStyleSheet("color: #00ff99; font-size: 11px; letter-spacing: 2px;")
+        actions_label.setStyleSheet("color: #ff4d5f; font-size: 11px; letter-spacing: 2px;")
         layout.addWidget(actions_label)
         layout.addSpacing(4)
 
@@ -1807,7 +1807,7 @@ class MainWindow(QMainWindow):
         self.output_box.setStyleSheet("""
             QTextEdit {
                 background-color: #0a0a0a;
-                color: #00ff99;
+                color: #ff4d5f;
                 border: 1px solid #1a1a1a;
                 font-family: 'JetBrains Mono', monospace;
                 font-size: 11px;
@@ -1845,8 +1845,8 @@ class MainWindow(QMainWindow):
             btn.setStyleSheet("""
                 QPushButton {
 
-                    color: #00ff99;
-                    border: 1px solid #00ff99;
+                    color: #ff4d5f;
+                    border: 1px solid #ff4d5f;
                     padding: 6px 18px;
                     font-weight: bold;
                     letter-spacing: 1px;
@@ -2136,7 +2136,7 @@ class MainWindow(QMainWindow):
         left_layout.setSpacing(6)
 
         as_label = QLabel("TARGET")
-        as_label.setStyleSheet("color: #00ff99; font-size: 11px; letter-spacing: 2px;")
+        as_label.setStyleSheet("color: #ff4d5f; font-size: 11px; letter-spacing: 2px;")
         left_layout.addWidget(as_label)
 
         self.as_target = QLineEdit()
@@ -2150,7 +2150,7 @@ class MainWindow(QMainWindow):
                 font-family: 'JetBrains Mono', monospace;
                 font-size: 11px;
             }
-            QLineEdit:focus { border-color: #00ff99; }
+            QLineEdit:focus { border-color: #ff4d5f; }
         """)
         left_layout.addWidget(self.as_target)
 
@@ -2158,8 +2158,8 @@ class MainWindow(QMainWindow):
         self.as_scan_btn.setDisabled(True)
         self.as_scan_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.as_scan_btn.setStyleSheet("""
-            QPushButton { border: 1px solid #00ff99 !important; }
-            QPushButton:hover { background-color: #001a0d; color: #00ff99; }
+            QPushButton { border: 1px solid #ff4d5f !important; }
+            QPushButton:hover { background-color: #2a0d12; color: #ff4d5f; }
             QPushButton:pressed { font-size: 12px; }
         """)
         self.as_scan_btn.clicked.connect(self._as_start_scan)
@@ -2178,14 +2178,14 @@ class MainWindow(QMainWindow):
                         font-family: 'JetBrains Mono', monospace;
                         font-size: 11px;
                     }
-                    QLineEdit:focus { border-color: #00ff99; }
+                    QLineEdit:focus { border-color: #ff4d5f; }
                 """)
             elif valid:
                 self.as_target.setStyleSheet("""
                     QLineEdit {
                         background-color: #111111;
                         color: #e0e0e0;
-                        border: 1px solid #00ff99;
+                        border: 1px solid #ff4d5f;
                         padding: 6px;
                         font-family: 'JetBrains Mono', monospace;
                         font-size: 11px;
@@ -2211,13 +2211,13 @@ class MainWindow(QMainWindow):
         self.as_export_btn.setStyleSheet("""
             QPushButton {
                 background-color: transparent;
-                color: #00ff99;
-                border: 1px solid #00ff99;
+                color: #ff4d5f;
+                border: 1px solid #ff4d5f;
                 padding: 6px 18px;
                 font-weight: bold;
                 letter-spacing: 1px;
             }
-            QPushButton:hover { background-color: #001a0d; }
+            QPushButton:hover { background-color: #2a0d12; }
             QPushButton:disabled { color: #333; border-color: #222; }
             QPushButton:pressed { font-size: 12px; }
         """)
@@ -2237,14 +2237,14 @@ class MainWindow(QMainWindow):
                 border: 1px solid #1a1a1a;
                 border-radius: 2px;
                 text-align: center;
-                color: #00ff99;
+                color: #ff4d5f;
                 font-size: 9px;
                 font-family: 'JetBrains Mono', monospace;
             }
             QProgressBar::chunk {
                 background-color: qlineargradient(
                     x1:0, y1:0, x2:1, y2:0,
-                    stop:0 #003322, stop:1 #00ff99
+                    stop:0 #3d141c, stop:1 #ff4d5f
                 );
                 border-radius: 2px;
             }
@@ -2273,7 +2273,7 @@ class MainWindow(QMainWindow):
         self.as_history.itemClicked.connect(self._as_load_from_history)
         self.as_history.setStyleSheet("""
             QTableWidget { background-color: #080808; border: none; }
-            QTableWidget::item:selected { color: #00ff99; }
+            QTableWidget::item:selected { color: #ff4d5f; }
         """)
         left_layout.addWidget(self.as_history, stretch=1)
 
@@ -2435,7 +2435,7 @@ class MainWindow(QMainWindow):
         self.as_status.setText(f"// scanning {target}...")
         self.as_status.setStyleSheet("""
             background-color: #080808;
-            color: #00ff99;
+            color: #ff4d5f;
             font-size: 10px;
             padding: 4px 12px;
             border-top: 1px solid #1a1a1a;
@@ -2459,7 +2459,7 @@ class MainWindow(QMainWindow):
         self.as_worker.start()
 
     def _as_add_port_realtime(self, port: dict):
-        risk_colors = {"CRITICAL":"#ff0000","HIGH": "#ff4444", "MEDIUM": "#ff9900", "LOW": "#00ff99"}
+        risk_colors = {"CRITICAL":"#ff0000","HIGH": "#ff4444", "MEDIUM": "#ff9900", "LOW": "#ffcc66"}
         row = self.as_ports_table.rowCount()
         self.as_ports_table.insertRow(row)
         self.as_ports_table.setItem(row, 0, QTableWidgetItem(port["port"]))
@@ -2500,13 +2500,13 @@ class MainWindow(QMainWindow):
         )
         self.as_header.setStyleSheet("""
             background-color: #080808;
-            color: #00ff99;
+            color: #ff4d5f;
             font-size: 11px;
             padding: 0px 12px;
             border-bottom: 1px solid #1a1a1a;
         """)
 
-        risk_colors = {"CRITICAL":"#ff2222","HIGH": "#ff4444", "MEDIUM": "#ff9900", "LOW": "#00ff99"}
+        risk_colors = {"CRITICAL":"#ff2222","HIGH": "#ff4444", "MEDIUM": "#ff9900", "LOW": "#ffcc66"}
         self.as_ports_table.setRowCount(0)
         for p in result["ports"]:
             row = self.as_ports_table.rowCount()
@@ -2555,14 +2555,14 @@ class MainWindow(QMainWindow):
                 color = "#ffaa00"
             else:
                 risk_summary = "LOW"
-                color = "#00ff99"
+                color = "#ffcc66"
         elif result["ports"]:
             high_ports = [p for p in result["ports"] if p["risk"] == "HIGH"]
             risk_summary = "HIGH" if high_ports else "LOW"
-            color = "#ff4444" if high_ports else "#00ff99"
+            color = "#ff4444" if high_ports else "#ffcc66"
         else:
             risk_summary = "CLEAN"
-            color = "#00ff99"
+            color = "#ffcc66"
 
         self.as_status.setText(f"// scan complete — max risk: {risk_summary}")
         self.as_status.setStyleSheet(f"""
@@ -2612,7 +2612,7 @@ class MainWindow(QMainWindow):
         elif any(p["risk"] == "HIGH" for p in result["ports"]):
             risk, color = "HIGH", "#ff4444"
         else:
-            risk, color = "LOW", "#00ff99"
+            risk, color = "LOW", "#ff4d5f"
 
         risk_item = QTableWidgetItem(risk)
         risk_item.setForeground(QColor(color))

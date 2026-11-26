@@ -5,9 +5,9 @@
 
 **Nmap was blind. NetLens sees.**
 
-![Python](https://img.shields.io/badge/Python-3.11+-00ff99?style=flat-square&logo=python&logoColor=black)
-![Platform](https://img.shields.io/badge/Platform-Windows-00ff99?style=flat-square&logo=windows&logoColor=white)
-![License](https://img.shields.io/badge/License-GPL--v3-00ff99?style=flat-square)
+![Python](https://img.shields.io/badge/Python-3.11+-ff4d5f?style=flat-square&logo=python&logoColor=black)
+![Platform](https://img.shields.io/badge/Platform-Windows-ff4d5f?style=flat-square&logo=windows&logoColor=white)
+![License](https://img.shields.io/badge/License-GPL--v3-ff4d5f?style=flat-square)
 ![Status](https://img.shields.io/badge/Status-Active%20Development-orange?style=flat-square)
 
 Professional network monitoring and visualization tool for Windows.
