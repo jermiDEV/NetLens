@@ -1,25 +1,23 @@
-# Вклад в NetLens
+# Contributing to NetLens
 
-Спасибо за интерес к проекту. NetLens — инструмент для авторизованного аудита сетей, поэтому любые изменения должны сохранять эту границу.
+Thanks for your interest in the project. NetLens is a tool for authorized network auditing, so every change must preserve that boundary.
 
-> EN: Bug reports and pull requests are welcome. Keep changes focused, tested and scoped to authorized network auditing.
+## Reporting a bug
 
-## Как сообщить о баге
+1. Make sure the issue reproduces on the latest version.
+2. Open an issue using the **Bug report** template and include:
+   - Windows, Python and NetLens versions (`venv\Scripts\python.exe __main__.py --version`);
+   - the selected network interface and subnet/target;
+   - reproduction steps and expected result;
+   - console output or traceback, if the application crashed.
 
-1. Проверьте, что проблема воспроизводится на актуальной версии.
-2. Откройте issue по шаблону **Bug report** и приложите:
-   - версию Windows, Python и NetLens (`venv\Scripts\python.exe __main__.py --version`);
-   - выбранный сетевой интерфейс и подсеть/цель;
-   - шаги воспроизведения и ожидаемый результат;
-   - вывод консоли или traceback, если приложение упало.
+Do not publish real MAC addresses, internal IPs or traffic data unless they are essential to reproduce the problem.
 
-Не публикуйте в issue реальные MAC-адреса, внутренние IP и данные трафика, если это не критично для воспроизведения.
+## Proposing an idea
 
-## Как предложить идею
+Use the **Feature request** template. Describe the auditing task you need to solve, not only the implementation you have in mind. Explain which workflow it improves.
 
-Используйте шаблон **Feature request**. Опишите задачу, которую нужно решить, а не только желаемую реализацию. Уточните, для какого сценария аудита это полезно.
-
-## Разработка
+## Development
 
 ```powershell
 python -m venv venv
@@ -27,7 +25,7 @@ venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-Проверки перед PR:
+Checks to run before a pull request:
 
 ```powershell
 venv\Scripts\python.exe -m compileall -q core ui __main__.py
@@ -36,22 +34,22 @@ venv\Scripts\python.exe __main__.py --help
 git diff --check
 ```
 
-Правила:
+Guidelines:
 
-- одну тему на PR — так изменения проще проверять;
-- публичный интерфейс и строки UI локализуются в `ui/i18n.py`;
-- тема и палитра задаются в `ui/theme.py`, граф обновляется через `applyTheme()` в `ui/assets/graph.html`;
-- версия меняется только в `core/version.py`;
-- новые зависимости добавляются в `requirements.txt` с обоснованием;
-- воркеры не должны ронять приложение при отсутствии nmap или битом XML.
+- Keep one topic per pull request so changes stay reviewable.
+- Localize public strings in `ui/i18n.py`.
+- Define themes and palettes in `ui/theme.py`; the graph follows via `applyTheme()` in `ui/assets/graph.html`.
+- Change the version only in `core/version.py`.
+- Justify every new dependency in `requirements.txt`.
+- Workers must not crash the app when nmap is missing or XML is malformed.
 
 ## Pull request
 
-- Короткое описание: что изменилось и зачем.
-- Свяжите PR с issue, если он есть.
-- Добавьте скриншот, если меняется интерфейс.
-- Убедитесь, что `git status` не содержит временных файлов, логов и личных настроек.
+- Write a short description: what changed and why.
+- Link the related issue, if there is one.
+- Add a screenshot if the interface changed.
+- Make sure `git status` contains no temporary files, logs or personal settings.
 
-## Безопасность
+## Security
 
-Уязвимости не публикуются в обычных issue. Следуйте инструкции в [SECURITY.md](SECURITY.md).
+Do not report vulnerabilities in public issues. Follow [SECURITY.md](SECURITY.md).

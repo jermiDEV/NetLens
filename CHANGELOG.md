@@ -1,29 +1,28 @@
-# История изменений
+# Changelog
 
-Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/). Версия проекта задаётся в `core/version.py`.
+Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The project version is defined in `core/version.py`.
 
 ## [1.0.2] — 2026-11-27
 
-### Исправлено
+### Fixed
 
-- Граф топологии больше не остаётся пустым: убрано отключение программного растеризатора WebEngine, данные передаются в JS как объект, а не как кавычная строка.
-- Падение при поиске уязвимостей: воркеры `AttackSurfaceWorker` и `ActionWorker` используют собственные сигналы вместо встроенного `finished()` `QThread`.
-- Ошибки `nmap`, битый XML и некорректный `portid` больше не роняют приложение; временный XML очищается в любом случае.
-- Сообщения об ошибках сканирования локализованы.
+- The topology graph no longer stays empty: removed the WebEngine software-rasterizer flag and pass data to JS as an object instead of a quoted string.
+- Fixed a crash during vulnerability analysis: `AttackSurfaceWorker` and `ActionWorker` now use their own signals instead of the built-in `finished()` signal of `QThread`.
+- Missing nmap, malformed XML and invalid `portid` no longer crash the app; temporary XML is always cleaned up.
+- Scan error messages are localized.
 
-### Добавлено
+### Added
 
-- Светлая и тёмная темы, переключение `Ctrl+D`; граф следует активной палитре.
-- Русский и английский интерфейс с определением языка Windows при первом запуске.
-- Персистентные настройки в `%APPDATA%\NetLens\settings.json`.
-- Упрощённая боковая панель и диалог настроек с пятью вкладками.
-- Красная акцентная палитра.
+- Light and dark themes with `Ctrl+D` toggle; the graph follows the active palette.
+- Russian and English UI, with language detected from Windows on first run.
+- Persistent settings in `%APPDATA%\NetLens\settings.json`.
+- Simplified sidebar and a Settings dialog with five tabs.
+- Red accent palette.
 
-> Примечание: modernization-изменения вошли в ту же релизную ветку 1.0.2, поэтому историческая нумерация коммитов не совпадает с номером версии.
+> Note: the modernization changes shipped in the same 1.0.2 release line, so commit history does not exactly mirror the version number.
 
 ## [1.0.1] — 2026-11-13
 
-### Добавлено
+### Added
 
-- Первоначальная версия GUI: ARP-сканирование, nmap-интеграция, граф топологии, поверхность атаки и анализатор трафика.
-
+- Initial GUI: ARP scanning, nmap integration, topology graph, attack surface and traffic analyzer.

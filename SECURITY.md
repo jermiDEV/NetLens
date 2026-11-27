@@ -1,45 +1,45 @@
-# Политика безопасности
+# Security Policy
 
-NetLens — инструмент сетевого аудита. Мы относимся к сообщениям об уязвимостях так же серьёзно, как к безопасности самих сетей, которые он анализирует.
+NetLens is a network auditing tool. We treat reports about vulnerabilities in the project as seriously as the security of the networks it analyzes.
 
-> EN: Please report security issues privately. Do not open public issues for exploitable vulnerabilities.
+> Please report security issues privately. Do not open public issues for exploitable vulnerabilities.
 
-## Поддерживаемые версии
+## Supported versions
 
-| Версия | Поддержка |
+| Version | Supported |
 | --- | --- |
-| 1.0.x | Да, исправления безопасности |
-| < 1.0 | Нет |
+| 1.0.x | Yes, security fixes |
+| < 1.0 | No |
 
-## Как сообщить
+## Reporting a vulnerability
 
-**Не создавайте публичный issue** с деталями эксплуатируемой уязвимости.
+**Do not open a public issue** with details of an exploitable vulnerability.
 
-Используйте один из способов:
+Use one of these channels:
 
-1. GitHub **Security → Report a vulnerability** (приватное сообщение maintainers).
-2. Email: **jermidev@gmail.com** с темой `NetLens security: <кратко>`.
+1. GitHub **Security → Report a vulnerability** (private message to maintainers).
+2. Email **jermidev@gmail.com** with the subject `NetLens security: <short summary>`.
 
-В сообщении укажите:
+Include:
 
-- версию NetLens и Windows;
-- шаги воспроизведения или минимальный пример;
-- потенциальное влияние;
-- готовность ждать исправления до публикации.
+- NetLens and Windows versions;
+- reproduction steps or a minimal example;
+- potential impact;
+- whether you can wait for a fix before disclosure.
 
-## Что входит в область
+## In scope
 
-- уязвимости в парсинге вывода nmap, XML и сетевых ответов;
-- проблемы изоляции при работе воркеров и QWebEngine;
-- произвольное выполнение кода через конфигурацию или данные сканирования;
-- утечка чувствительных данных в логи, экспорт или UI.
+- Vulnerabilities in parsing nmap output, XML and network responses.
+- Isolation issues in workers and QWebEngine.
+- Arbitrary code execution via configuration or scan data.
+- Leakage of sensitive data into logs, exports or the UI.
 
-## Что не входит
+## Out of scope
 
-- сканирование сетей без разрешения владельца;
-- поведенческие особенности nmap/Npcap, unrelated к коду NetLens;
-- ошибки в сторонних библиотеках — их лучше сообщать их авторам.
+- Scanning networks without the owner's permission.
+- Behavior of nmap/Npcap unrelated to NetLens code.
+- Issues in third-party libraries — please report those to their maintainers.
 
-## Ответ
+## Response
 
-Мы подтверждаем получение в разумный срок, уточняем детали и выпускаем исправление в рамках поддерживаемой ветки. Благодарность упоминается в релизе по желанию автора сообщения.
+We acknowledge reports in a reasonable time, ask for details when needed and ship a fix in the supported release line. Credit in the release notes is available on request.

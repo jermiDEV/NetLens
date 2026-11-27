@@ -4,7 +4,7 @@
 
 # NetLens
 
-**Nmap был слеп. NetLens видит.**
+**Nmap was blind. NetLens sees.**
 
 ![Python](https://img.shields.io/badge/Python-3.11%2B-ff4d5f?style=flat-square&logo=python&logoColor=white)
 ![Windows](https://img.shields.io/badge/Windows-10%2F11-ff4d5f?style=flat-square&logo=windows&logoColor=white)
@@ -12,105 +12,102 @@
 ![License](https://img.shields.io/badge/license-GPL--3.0-ff4d5f?style=flat-square)
 ![Stack](https://img.shields.io/badge/stack-PyQt6%20%7C%20Scapy%20%7C%20Nmap-20232e?style=flat-square)
 
-**Русский** · [English](README.en.md)
-
 </div>
 
-![Рабочий стол NetLens: устройства, роли и быстрые действия](docs/screenshots/dashboard-dark.png)
+![NetLens dashboard showing hosts, roles and quick actions](docs/screenshots/dashboard-dark.png)
 
-> **NetLens** — настольный анализатор сети для Windows, который превращает сырой вывод `nmap` в понятную оперативную картину: кто в сети, какая у него роль, что открыто, где слабые места и как всё это связано между собой.
+> **NetLens** is a Windows desktop network analyzer that turns raw `nmap` output into an operational picture: what is on the network, what role each host plays, what is exposed, where the weak spots are and how everything is connected.
 >
-> Это не «ещё один сканер». Это слой ситуационной осведомлённости между низкоуровневым сканированием и реальным решением администратора или исследователя.
+> It is not just another scanner. It is the situational-awareness layer between low-level packet work and a real decision by an administrator or researcher.
 
 ---
 
-## Зачем это нужно
+## Why it exists
 
-Сеть редко выглядит так, как нарисована в документации. В ней появляются «посторонние» устройства, старые сервисы, забытые интерфейсы управления и узлы с дефолтными паролями. `nmap` покажет порты, но не ответит на главные вопросы:
+Real networks rarely match the diagram in the documentation. Shadow devices, forgotten management interfaces, stale services and default credentials show up over time. `nmap` gives you ports, but not the answers that matter:
 
-- что это за устройство и какую роль оно играет;
-- через какой маршрутизатор/коммутатор оно подключено;
-- есть ли на нём известные уязвимости и насколько они критичны;
-- появилось ли в сети что-то новое с момента последнего аудита.
+- what the device is and which role it plays;
+- which router/switch it sits behind;
+- whether known vulnerabilities are present and how severe they are;
+- whether anything new appeared since the last audit.
 
-NetLens закрывает эти вопросы в одном окне. Основная аналитика выполняется локально, на машине оператора, без централизованной панели и внешнего агента.
+NetLens answers those questions in one window. Core analysis runs locally on the operator's machine — no central dashboard, no external agent.
 
-**Для чего пригодится:**
+**Typical uses:**
 
-| Сценарий | Что даёт NetLens |
+| Scenario | What NetLens gives you |
 | --- | --- |
-| Инвентаризация LAN | Быстрая карта хостов с MAC, вендором, hostname, TTL-подсказкой ОС и ролью |
-| Аудит периметра | Открытые порты, версии сервисов, CVE с CVSS и прямая ссылка на NVD |
-| Расследование инцидентов | Обнаружение новых устройств по ARP/mDNS, анализ трафика в реальном времени |
-| Проверка сегментации | Граф топологии с подсетями, шлюзами и промежуточными узлами |
-| Документирование сети | Экспорт топологии в PNG/CSV и полного вывода сканирования в TXT |
-| Лаборатория и обучение | Наглядная визуализация того, как сканер видит сеть |
+| LAN inventory | Fast host map with MAC, vendor, hostname, TTL OS hint and role |
+| Perimeter audit | Open ports, service versions, CVEs with CVSS and direct NVD links |
+| Incident response | New-device alerts via ARP/mDNS and live traffic analysis |
+| Segmentation checks | Topology graph with subnets, gateways and intermediate hops |
+| Documentation | PNG/CSV topology export and full scan output to TXT |
+| Lab and training | A visual view of what a scanner actually sees |
 
-> ⚠️ **Только авторизованные сети.** NetLens предназначен для аудита сетей, которые вы контролируете, или для работ с явного письменного разрешения. Сканирование чужих сетей незаконно.
-
----
-
-## Возможности
-
-### Разведка и картографирование
-
-- **ARP-сканирование** с локальной базой IEEE OUI — быстрый обход подсети без лишнего шума.
-- **Выбор интерфейса** — сканирует именно тот адаптер, который вы выбрали; виртуальные и отключённые адаптеры не «съедают» запрос.
-- **Автоопределение подсети** — приоритет маршруту по умолчанию, пропуск loopback, link-local и отключённых интерфейсов.
-- **Диапазоны и CIDR** — произвольный IP / CIDR / диапазон, маршрутизируемые сети размечаются через traceroute.
-- **Фингерпринтинг** — reverse DNS, NetBIOS, mDNS, TTL-оценка ОС, точечные TCP-пробы и SNMP `sysDescr`.
-- **Роли устройств** — шлюз, маршрутизатор, точка доступа, коммутатор, PC, Apple, мобильный, Raspberry Pi, VM, unknown.
-- **Пассивные сигнатуры** — определение iLO / InfoPrint / XPort / SATO / Zebra по баннерам и пометка устройств с дефолтными креденшелами.
-
-### Топология
-
-- **Иерархический граф vis.js**: шлюз сверху, промежуточные устройства ниже, клиенты сгруппированы по родителю.
-- **Force Atlas** как альтернативная раскладка.
-- **Прямоугольники подсетей** с подписью CIDR и три типа связей: uplink, backbone, client.
-- **Свои подписи узлов** — двойной клик по вершине задаёт понятное имя.
-- **Экспорт** графа в PNG или CSV.
-- **Live-режим** — автоматическое обновление кадра с интервалом 30/60/120 с.
-
-### Глубокий анализ
-
-- **Полная интеграция nmap**: SYN, UDP, определение ОС, версии сервисов, NSE-скрипты.
-- **Banner grabbing**: HTTP, SMB, FTP, SSH, SSL.
-- **Поверхность атаки**: порты, сервисы, CVE через `vulners` / `vuln`, CVSS-оценка, ссылка на NVD, экспорт в CSV.
-- **Анализатор трафика**: захват пакетов в реальном времени, статистика по устройствам, цветовая маркировка протоколов, фильтры, переход к порт-скану двойным кликом.
-- **Traceroute** с выводом в реальном времени.
-- **Непрерывный мониторинг**: пассивное прослушивание ARP/mDNS и уведомление о появлении нового устройства без повторного полного скана.
-
-### Удобство работы
-
-- **Светлая и тёмная темы** — мгновенное переключение `Ctrl+D`; граф следует за палитрой.
-- **Русский и английский интерфейс** — язык определяется Windows при первом запуске и меняется в настройках.
-- **Настройки сохраняются** в `%APPDATA%\NetLens\settings.json`: тема, язык, интерфейс, подсеть, интервалы, геометрия окна.
-- **Компактный режим**, toast-уведомления и горячие клавиши.
+> ⚠️ **Authorized networks only.** NetLens is built for networks you own or have explicit permission to test. Scanning third-party networks is illegal.
 
 ---
 
-## Быстрый старт
+## Features
 
-### Требования
+### Discovery and mapping
+
+- **ARP scanning** with a local IEEE OUI database — fast subnet discovery without extra noise.
+- **Interface selection** — scans the adapter you pick; virtual or disconnected adapters cannot silently swallow the request.
+- **Automatic subnet detection** — prefers the default-route interface and skips loopback, link-local and disconnected adapters.
+- **Ranges and CIDRs** — arbitrary IP / CIDR / range, with routed ranges mapped through traceroute.
+- **Fingerprinting** — reverse DNS, NetBIOS, mDNS, TTL-based OS hints, targeted TCP probes and SNMP `sysDescr`.
+- **Role detection** — gateway, router, access point, switch, PC, Apple, mobile, Raspberry Pi, VM, unknown.
+- **Passive signatures** — iLO / InfoPrint / XPort / SATO / Zebra banner detection and default-credential warnings.
+
+### Topology
+
+- **Hierarchical vis.js graph**: gateway on top, intermediate devices below, clients grouped under their parent.
+- **Force Atlas** layout as an alternative.
+- **Subnet bounding boxes** with CIDR labels and three edge types: uplink, backbone, client.
+- **Custom node labels** via double-click.
+- **PNG / CSV export** and a **live mode** with 30/60/120 s refresh.
+
+### Deep analysis
+
+- **Full nmap integration**: SYN, UDP, OS detection, service versions, NSE scripts.
+- **Banner grabbing** for HTTP, SMB, FTP, SSH and SSL.
+- **Attack surface view**: ports, services, `vulners` / `vuln` CVEs, CVSS scoring, NVD links and CSV export.
+- **Traffic analyzer**: live packet capture, per-device statistics, protocol colors, filters and double-click port scan.
+- **Traceroute** with real-time output.
+- **Continuous monitoring**: passive ARP/mDNS listening with alerts for newly appearing devices.
+
+### Day-to-day comfort
+
+- **Light and dark themes** with instant `Ctrl+D` toggle; the graph follows the active palette.
+- **Russian / English UI** — language follows Windows on first run and can be changed in Settings.
+- **Persistent settings** in `%APPDATA%\NetLens\settings.json`.
+- **Compact mode**, toast notifications and keyboard shortcuts.
+
+---
+
+## Quick start
+
+### Requirements
 
 - Windows 10/11
-- Python 3.11+ (для пересборки окружения; для обычного запуска не нужен)
-- [Nmap for Windows](https://nmap.org/download.html) с Npcap
-- Npcap в режиме **WinPcap API-compatible** — нужен для захвата трафика
-- Права администратора — для ARP-сканирования и захвата пакетов
+- Python 3.11+ (only to rebuild the environment)
+- [Nmap for Windows](https://nmap.org/download.html) with Npcap
+- Npcap in **WinPcap API-compatible** mode for packet capture
+- Administrator privileges for ARP scanning and capture
 
-В репозитории лежит рабочее окружение `venv`, поэтому для обычного запуска достаточно одного действия.
+A working `venv` is included, so a normal launch needs a single action.
 
-### Запуск
+### Launch
 
-1. Дважды кликните `run.bat`.
-2. Подтвердите запрос UAC.
-3. При первом запуске выберите язык и тему — выбор запомнится.
-4. В toolbar выберите **физический сетевой адаптер** с шлюзом и нажмите **[ СКАНИРОВАТЬ ]**.
+1. Double-click `run.bat`.
+2. Confirm the UAC prompt.
+3. On first run pick language and theme — the choice is remembered.
+4. Select a **physical network adapter** with a gateway in the toolbar and press **[ SCAN ]**.
 
-`run.bat` сам повышает права, выставляет путь к Nmap и стартует GUI из `venv`.
+`run.bat` elevates itself, sets the Nmap path and starts the GUI from `venv`.
 
-Если окружение нужно пересобрать:
+To rebuild the environment:
 
 ```powershell
 python -m venv venv
@@ -118,118 +115,108 @@ venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-### Из командной строки
+### Command line
 
 ```powershell
 venv\Scripts\python.exe __main__.py                        # GUI
-venv\Scripts\python.exe __main__.py scan                   # локальная подсеть
-venv\Scripts\python.exe __main__.py scan -t 192.168.1.0/24 # конкретная сеть
-venv\Scripts\python.exe __main__.py scan -o json           # JSON в stdout
-venv\Scripts\python.exe __main__.py scan -o csv -f out.csv # CSV в файл
+venv\Scripts\python.exe __main__.py scan                   # local subnet
+venv\Scripts\python.exe __main__.py scan -t 192.168.1.0/24 # specific subnet
+venv\Scripts\python.exe __main__.py scan -o json           # JSON output
+venv\Scripts\python.exe __main__.py scan -o csv -f out.csv # CSV file
 ```
 
 ---
 
-## Рабочий процесс
+## Workflow
 
-1. Выбрать сетевой интерфейс в toolbar.
-2. Нажать **[ СКАНИРОВАТЬ ]** — хосты определяются по TTL, TCP-пробам и SNMP.
-3. Кликнуть устройство, чтобы увидеть детали и быстрые действия: ping, traceroute, port scan.
-4. Открыть **Карту сети** и изучить иерархию, подсети и связи.
-5. Переключать раскладки **[ HIERARCHICAL ]** / **[ FORCE ATLAS ]**.
-6. В **Поверхности атаки** запустить глубокий `nmap + vulners` по интересующему хосту.
-7. В **Анализаторе трафика** поймать пакеты, отфильтровать по устройству/протоколу и выгрузить CSV.
-8. Включить **[ LIVE ]** для автообновления топологии.
-9. Включить **Непрерывный мониторинг**, чтобы ловить новые устройства без полного пересканирования.
+1. Pick the network interface in the toolbar.
+2. Press **[ SCAN ]** — hosts are fingerprinted via TTL, TCP probes and SNMP.
+3. Click a device for details and quick actions: ping, traceroute, port scan.
+4. Open **Graph** to explore hierarchy, subnets and links.
+5. Switch between **[ HIERARCHICAL ]** and **[ FORCE ATLAS ]**.
+6. Use **Attack Surface** for a deep `nmap + vulners` run on a host.
+7. Use **Traffic Analyzer** to capture, filter and export packets.
+8. Enable **[ LIVE ]** for automatic topology refresh.
+9. Enable **Continuous Monitoring** to catch new devices without a full rescan.
 
-> Важно: до первого нажатия **[ СКАНИРОВАТЬ ]** граф пуст — это ожидаемо. Карта строится по результатам сканирования.
-
----
-
-## Скриншоты
-
-<p align="center"><b>Карта сети · тёмная тема</b></p>
-<p align="center"><img src="docs/screenshots/topology-dark.png" alt="Граф топологии NetLens в тёмной теме" width="760"></p>
-
-<p align="center"><b>Поверхность атаки</b></p>
-<p align="center"><img src="docs/screenshots/attack-surface.png" alt="Вкладка анализа уязвимостей и открытых портов" width="760"></p>
-
-<p align="center"><b>Анализатор трафика · светлая тема</b></p>
-<p align="center"><img src="docs/screenshots/traffic-analyzer.png" alt="Захват трафика и статистика по устройствам" width="760"></p>
-
-<p align="center"><b>Рабочий стол · светлая тема</b></p>
-<p align="center"><img src="docs/screenshots/dashboard-light.png" alt="Главный экран NetLens в светлой теме" width="760"></p>
+> Note: the graph is empty until the first **[ SCAN ]** — that is expected.
 
 ---
 
-## Интерфейс
+## Screenshots
 
-### Горячие клавиши
+<p align="center"><b>Network topology · dark theme</b></p>
+<p align="center"><img src="docs/screenshots/topology-dark.png" alt="NetLens topology graph in dark theme" width="760"></p>
 
-| Клавиши | Действие |
+<p align="center"><b>Attack surface</b></p>
+<p align="center"><img src="docs/screenshots/attack-surface.png" alt="Vulnerability and open-port analysis tab" width="760"></p>
+
+<p align="center"><b>Traffic analyzer · light theme</b></p>
+<p align="center"><img src="docs/screenshots/traffic-analyzer.png" alt="Live traffic capture and per-device statistics" width="760"></p>
+
+<p align="center"><b>Dashboard · light theme</b></p>
+<p align="center"><img src="docs/screenshots/dashboard-light.png" alt="NetLens dashboard in light theme" width="760"></p>
+
+---
+
+## Interface
+
+| Shortcut | Action |
 | --- | --- |
-| `F5` | Сканировать текущую подсеть / цель |
-| `Ctrl+,` | Открыть настройки |
-| `Ctrl+D` | Переключить светлую / тёмную тему |
-| `Ctrl+1` … `Ctrl+4` | Главная, Карта сети, Поверхность атаки, Анализатор трафика |
+| `F5` | Scan current subnet / target |
+| `Ctrl+,` | Open Settings |
+| `Ctrl+D` | Toggle light / dark theme |
+| `Ctrl+1` … `Ctrl+4` | Home, Graph, Attack Surface, Traffic Analyzer |
 
-### Настройки
-
-**Settings** открывается с панели инструментов или через `Ctrl+,`. Пять вкладок: **Appearance** (тема, размер шрифта, плотность), **Network** (интерфейс, подсеть, интервал live, таймаут), **Behavior** (автосканирование, уведомления, папка экспорта), **Language** и **About**.
-
-Чтобы сбросить всё к значениям по умолчанию, удалите `%APPDATA%\NetLens\settings.json` и перезапустите NetLens.
+Settings has five tabs: **Appearance**, **Network**, **Behavior**, **Language** and **About**. To reset everything, delete `%APPDATA%\NetLens\settings.json` and relaunch.
 
 ---
 
-## Структура проекта
+## Project structure
 
 ```text
 NetLens/
-├── __main__.py              # CLI и точка входа GUI
-├── run.bat                  # самоуправляемый elevated-запуск на Windows
+├── __main__.py              # CLI and GUI entry point
+├── run.bat                  # self-elevating Windows launcher
 ├── core/
-│   ├── scanner.py           # ARP/Scapy-обнаружение, SNMP, резолвинг
-│   ├── settings.py          # персистентные настройки
-│   ├── version.py           # единый источник версии
-│   └── oui.csv              # локальная база вендоров IEEE
+│   ├── scanner.py           # ARP/Scapy discovery, SNMP, resolving
+│   ├── settings.py          # persistent settings
+│   ├── version.py           # single source of version
+│   └── oui.csv              # local IEEE vendor database
 ├── ui/
-│   ├── app.py               # MainWindow, воркеры, граф, вкладки
-│   ├── i18n.py              # RU/EN строки
-│   ├── theme.py             # палитры и QSS
-│   ├── settings_dialog.py   # диалог настроек и первый запуск
-│   └── assets/              # граф vis.js, логотипы
-├── docs/screenshots/        # реальные скриншоты интерфейса
-└── img/icons/               # иконки боковой панели
+│   ├── app.py               # MainWindow, workers, graph, tabs
+│   ├── i18n.py              # RU/EN strings
+│   ├── theme.py             # palettes and QSS
+│   ├── settings_dialog.py   # settings and first-run dialog
+│   └── assets/              # vis.js graph, logos
+├── docs/screenshots/        # real UI captures
+└── img/icons/               # sidebar icons
 ```
 
 ---
 
-## Безопасность и границы применения
+## Security and scope
 
-- Инструмент предназначен **только для авторизованного аудита**.
-- Не выбирайте виртуальные адаптеры (`Npcap LoopBack Adapter`, Radmin VPN, VMware/Hyper-V/TAP) для сканирования LAN — используйте физический интерфейс с шлюзом.
-- Ошибки сканирования показываются в интерфейсе и не роняют приложение; некорректный XML от nmap обрабатывается без исключений.
-- Как сообщить об уязвимости: см. [SECURITY.md](SECURITY.md).
-
----
-
-## Дорожная карта
-
-- Пакетный релиз с установщиком и цифровой подписью.
-- CI-проверки и автотесты воркеров в репозитории.
-- Экспорт отчёта аудита в единый PDF/HTML.
-- Расширение пассивной фингерпринтинговой базы.
+- Authorized auditing only.
+- Do not use virtual adapters (`Npcap LoopBack Adapter`, Radmin VPN, VMware/Hyper-V/TAP) for LAN scans — pick a physical interface with a gateway.
+- Scan errors are surfaced in the UI instead of crashing the app; malformed nmap XML is handled safely.
+- To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 ---
 
-## Вклад и лицензия
+## Roadmap
 
-Есть идея или баг? Откройте issue по шаблону или отправьте PR — порядок описан в [CONTRIBUTING.md](CONTRIBUTING.md). История изменений — в [CHANGELOG.md](CHANGELOG.md).
+- Packaged release with an installer and signature.
+- Repository CI checks and worker tests.
+- Unified PDF/HTML audit report export.
+- Extended passive fingerprinting database.
 
-**GPL-3.0-or-later.** Детали — в [LICENSE](LICENSE).
+---
 
-**Автор:** jermiDEV
+## Contributing and license
 
-<div align="center">
-<sub>Построено для тех, кто предпочитает факты вместо догадок.</sub>
-</div>
+Found a bug or have an idea? Open an issue using the template or send a PR — see [CONTRIBUTING.md](CONTRIBUTING.md). Changes are tracked in [CHANGELOG.md](CHANGELOG.md).
+
+**GPL-3.0-or-later.** See [LICENSE](LICENSE).
+
+**Author:** jermiDEV

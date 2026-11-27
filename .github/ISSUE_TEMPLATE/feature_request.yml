@@ -1,54 +1,54 @@
-name: Предложить улучшение
-description: Новая функция или изменение существующего поведения
+name: Feature request
+description: Suggest a new capability or a behavior change
 title: "[FEATURE]: "
 body:
   - type: markdown
     attributes:
       value: |
-        Опишите задачу аудита, которую нужно решить, а не только желаемую реализацию.
+        Describe the auditing task you need to solve, not only the implementation you have in mind.
 
   - type: textarea
     id: problem
     attributes:
-      label: Какая задача стоит
-      description: Какую боль или ограничение вы сейчас обходите вручную?
+      label: What problem are you solving
+      description: What limitation or manual workaround are you dealing with today?
     validations:
       required: true
 
   - type: textarea
     id: proposal
     attributes:
-      label: Предлагаемое решение
-      description: Как NetLens должен вести себя после изменения?
+      label: Proposed solution
+      description: How should NetLens behave after the change?
     validations:
       required: true
 
   - type: dropdown
     id: area
     attributes:
-      label: Область
+      label: Area
       options:
-        - "Обнаружение и фингерпринтинг"
-        - "Топология"
-        - "Поверхность атаки"
-        - "Анализ трафика"
-        - "Интерфейс / темы / язык"
-        - "Экспорт отчётов"
-        - "Другое"
+        - "Discovery and fingerprinting"
+        - "Topology"
+        - "Attack surface"
+        - "Traffic analysis"
+        - "Interface / themes / language"
+        - "Report export"
+        - "Other"
     validations:
       required: true
 
   - type: textarea
     id: alternatives
     attributes:
-      label: Рассмотренные альтернативы
+      label: Alternatives considered
     validations:
       required: false
 
   - type: checkboxes
     id: scope
     attributes:
-      label: Подтверждение
+      label: Confirmation
       options:
-        - label: Улучшение предназначено для авторизованного аудита сетей
+        - label: This improvement is intended for authorized network auditing
           required: true
