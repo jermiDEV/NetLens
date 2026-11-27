@@ -18,7 +18,7 @@ Professional network monitoring and visualization tool for Windows.
 
 ## What is NetLens?
 
-NetLens is a network monitoring tool that combines the power of nmap with a clean, modern dark UI. It is built for security researchers and network administrators who need fast, detailed visibility into their infrastructure.
+NetLens is a network monitoring tool that combines the power of nmap with a clean, modern UI. It is built for security researchers and network administrators who need fast, detailed visibility into their infrastructure.
 
 No bloat. No BS. Just raw network intelligence.
 
@@ -54,7 +54,10 @@ Designed and tested for Windows 10/11.
 - **Scan Export**: save full nmap output to `.txt`
 - **Graph Export**: export the network topology as CSV or PNG
 - **Custom Node Labels**: assign custom names to any device directly on the graph (double-click)
-- **Dark Professional UI**: built with PyQt6
+- **Light & Dark Themes**: switch instantly with `Ctrl+D` or from Settings; the topology graph follows the active palette
+- **Russian / English Interface**: language follows Windows on first run and can be changed in Settings
+- **Persistent Settings**: theme, language, interface, subnet, intervals and window geometry survive restarts
+- **Modern Qt UI**: built with PyQt6, compact mode, toast notifications and keyboard shortcuts
 
 ---
 
@@ -95,6 +98,23 @@ pip install -r requirements.txt
 ### GUI
 
 Double-click `run.bat` and confirm UAC.
+
+On the first launch a small welcome dialog lets you pick the language and theme before you start; your choices are saved automatically.
+
+### Keyboard shortcuts
+
+| Shortcut | Action |
+| --- | --- |
+| `F5` | Scan the current subnet / target |
+| `Ctrl+,` | Open Settings |
+| `Ctrl+D` | Toggle light / dark theme |
+| `Ctrl+1` … `Ctrl+4` | Switch between Home, Graph, Attack Surface and Traffic Analyzer |
+
+### Settings
+
+Open **Settings** from the toolbar or with `Ctrl+,`. The dialog has five tabs: **Appearance** (theme, font size, density), **Network** (interface, default subnet, live interval, scan timeout), **Behavior** (auto-scan, notifications, export folder), **Language** and **About**.
+
+Settings are stored in `%APPDATA%\NetLens\settings.json`. To reset everything to defaults, delete that file and relaunch NetLens.
 
 ### Command line
 

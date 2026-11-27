@@ -19,8 +19,11 @@ from PyQt6.QtWebEngineWidgets import QWebEngineView
 import json
 import re
 import time
-from PyQt6.QtCore import Qt, QThread, pyqtSignal, QTimer, QUrl, QSize, QUrl as QtUrl
-from PyQt6.QtGui import QFont, QColor, QIcon, QPixmap, QPainter, QAction, QDesktopServices
+from PyQt6.QtCore import Qt, QThread, pyqtSignal, QTimer, QUrl, QSize, QByteArray, QUrl as QtUrl
+from PyQt6.QtGui import (
+    QFont, QColor, QIcon, QPixmap, QPainter, QAction, QDesktopServices,
+    QKeySequence, QShortcut,
+)
 from PyQt6.QtSvg import QSvgRenderer
 import subprocess
 import csv
@@ -28,7 +31,11 @@ from scapy.all import ARP, Ether, srp, sniff, IP as ScapyIP, TCP,UDP, ICMP
 from collections import defaultdict
 sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
 from core.scanner import scan_network, scan_range, is_target_fully_local, get_local_subnet, check_root, get_network_interfaces, capture_traffic, ContinuousMonitor
-from __main__ import __version__
+from core.settings import settings
+from ui.theme import get_theme, resolve_theme, build_stylesheet, retheme_css, graph_palette
+from ui.i18n import tr, set_language
+from ui.settings_dialog import SettingsDialog, FirstRunDialog
+from core.version import __version__
 
 
 def load_colored_svg(path, color, size=24):
@@ -46,8 +53,9 @@ def load_colored_svg(path, color, size=24):
 
 class LogoIniziale(QSplashScreen):
     def __init__(self):
+        theme = get_theme(settings)
         pixmap = QPixmap(600,350)
-        pixmap.fill(QColor("#0d0d0d"))
+        pixmap.fill(QColor(theme.bg))
 
         painter = QPainter(pixmap)
 
@@ -64,31 +72,31 @@ class LogoIniziale(QSplashScreen):
             x = (600 - logo.width()) // 2
             painter.drawPixmap(x, 40, logo)
 
-        painter.setPen(QColor("#ff4d5f"))
-        painter.setFont(QFont("JetBrains Mono" , 28, QFont.Weight.Bold))
+        painter.setPen(QColor(theme.accent))
+        painter.setFont(QFont("Segoe UI", 28, QFont.Weight.Bold))
         painter.drawText(
             pixmap.rect().adjusted(0,210,0,0),
             Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop,
             "NetLens"
         )
 
-        painter.setPen(QColor("#444444"))
-        painter.setFont(QFont("JetBrains Mono", 10))
+        painter.setPen(QColor(theme.text_muted))
+        painter.setFont(QFont("Segoe UI", 10))
         painter.drawText(
             pixmap.rect().adjusted(0,270,0,0),
             Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop,
-            "Nmap was blind. NetLens sees."
+            tr("Nmap was blind. NetLens sees.")
         )
 
-        painter.setPen(QColor("#333333"))
-        painter.setFont(QFont("JetBrains Mono", 8))
+        painter.setPen(QColor(theme.text_faint))
+        painter.setFont(QFont("Segoe UI", 8))
         painter.drawText(
             pixmap.rect().adjusted(0,300,0,0),
             Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop,
             f"v{__version__} - loading..."
         )
 
-        painter.setPen(QColor("#ff334d"))
+        painter.setPen(QColor(theme.accent_hover))
         painter.drawRect(0,0,599,349)
         painter.end()
 
@@ -445,13 +453,20 @@ class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("NetLens")
-        self.setMinimumSize(1200, 700)
+        self.setMinimumSize(1100, 640)
 
         icon_path = os.path.join(os.path.dirname(__file__), "assets", "logo.png")
         self.setWindowIcon(QIcon(icon_path))
 
+        set_language(settings.get("language", "en"))
+        self._retranslate_registry = []
+        self._base_styles: dict[QWidget, str] = {}
         self._apply_theme()
         self._build_ui()
+        self._retheme_children()
+        self._restore_window_state()
+        self._install_shortcuts()
+        settings.changed(self._on_settings_changed)
 
         self.live_timer = QTimer()
         self.live_timer.timeout.connect(self._live_scan)
@@ -459,59 +474,159 @@ class MainWindow(QMainWindow):
         self.continuous_monitor = None
         self._monitor_active = False
 
-    def _apply_theme(self):
-        self.setStyleSheet("""
-            QMainWindow, QWidget {
-                background-color: #0d0d0d;
-                color: #e0e0e0;
-                font-family: 'JetBrains Mono', 'Fira Code', monospace;
-                font-size: 13px;
-            }
-            QPushButton {
-                background-color: #1a1a2e;
-                color: #ff4d5f;
-                border: 1px solid #ff4d5f;
-                padding: 6px 18px;
-                font-weight: bold;
-                letter-spacing: 1px;
-            }
-            QPushButton:hover {
-                background-color: #ff4d5f;
-                color: #0d0d0d;
-            }
-            QPushButton:disabled {
-                color: #333;
-                border-color: #333;
-            }
-            QTableWidget {
-                background-color: #111111;
-                gridline-color: #1e1e1e;
-                border: none;
-            }
-            QTableWidget::item:selected {
-                background-color: #ff4d5f22;
-                color: #ff4d5f;
-            }
-            QHeaderView::section {
-                background-color: #0d0d0d;
-                color: #ff4d5f;
-                border: none;
-                border-bottom: 1px solid #ff4d5f;
-                padding: 4px;
-                font-weight: bold;
-                letter-spacing: 1px;
-            }
-            QLabel#subnet_label {
-                color: #888888;
-                font-size: 12px;
-            }
-            QLabel#title_label {
-                color: #ff4d5f;
-                font-size: 24px;
-                font-weight: bold;
-                letter-spacing: 4px;
-            }
-        """)
+        if not settings.get("first_run_done", False):
+            QTimer.singleShot(700, self._show_first_run)
+        elif settings.get("auto_scan", False):
+            QTimer.singleShot(1200, self._start_scan)
+
+    # ---------------------------------------------------------------- theme
+    def _apply_theme(self, mode: str | None = None):
+        self._theme_mode = mode or settings.get("theme", "dark")
+        self._theme = resolve_theme(self._theme_mode)
+        app = QApplication.instance()
+        if app:
+            app.setStyleSheet(build_stylesheet(
+                self._theme,
+                int(settings.get("font_size", 13)),
+                settings.get("density", "comfortable"),
+            ))
+        self._retheme_children()
+        if hasattr(self, "theme_button"):
+            self._update_theme_button()
+        if getattr(self, "graph_ready", False):
+            self._apply_graph_theme()
+
+    def _retheme_children(self):
+        # Inline styles use legacy hex placeholders; remap them for the
+        # active palette so dark/light switching works everywhere.  The
+        # original CSS is kept so switching back is lossless.
+        for widget in self.findChildren(QWidget):
+            css = widget.styleSheet()
+            if not css:
+                continue
+            if widget not in self._base_styles:
+                self._base_styles[widget] = css
+            widget.setStyleSheet(retheme_css(self._base_styles[widget], self._theme))
+
+    def _apply_graph_theme(self):
+        if not getattr(self, "graph_ready", False) or not hasattr(self, "graph_view"):
+            return
+        payload = json.dumps(graph_palette(self._theme))
+        self.graph_view.page().runJavaScript(f"applyTheme({payload});")
+
+    def _update_theme_button(self):
+        if not hasattr(self, "theme_button"):
+            return
+        target = "light" if self._theme.name == "dark" else "dark"
+        self.theme_button.setText("LIGHT" if target == "light" else "DARK")
+        self.theme_button.setToolTip(
+            tr("Light theme") if target == "light" else tr("Dark theme")
+        )
+
+    def toggle_theme(self):
+        new_mode = "light" if self._theme.name == "dark" else "dark"
+        settings.set("theme", new_mode)
+        label = tr("Light") if new_mode == "light" else tr("Dark")
+        self._notify(tr("Theme switched to {theme}").format(theme=label))
+
+    # ------------------------------------------------------- settings / i18n
+    def _tr_register(self, widget, key: str, prop: str = "text") -> None:
+        if not hasattr(self, "_tr_registry"):
+            self._tr_registry = []
+        self._tr_registry.append((widget, key, prop))
+
+    def retranslate_ui(self):
+        for widget, key, prop in getattr(self, "_tr_registry", []):
+            try:
+                if prop == "text":
+                    widget.setText(tr(key))
+                elif prop == "placeholder":
+                    widget.setPlaceholderText(tr(key))
+                elif prop == "tooltip":
+                    widget.setToolTip(tr(key))
+                elif prop == "headers":
+                    widget.setHorizontalHeaderLabels([tr(h) for h in key])
+            except RuntimeError:
+                pass
+        self._update_theme_button()
+
+    def _on_settings_changed(self, key: str, value):
+        if key in ("theme", "font_size", "density", "multiple"):
+            self._apply_theme()
+        if key in ("language", "multiple"):
+            set_language(settings.get("language", "en"))
+            self.retranslate_ui()
+
+    def open_settings(self):
+        dialog = SettingsDialog(self)
+        dialog.themePreview.connect(self._apply_theme)
+        dialog.exec()
+
+    def _show_first_run(self):
+        dialog = FirstRunDialog(self)
+        dialog.setModal(False)
+        dialog.show()
+        self._first_run_dialog = dialog
+
+    # ------------------------------------------------------- shortcuts/state
+    def _install_shortcuts(self):
+        def shortcut(sequence: str, callback):
+            sc = QShortcut(QKeySequence(sequence), self)
+            sc.activated.connect(callback)
+            return sc
+
+        shortcut("F5", self._start_scan)
+        shortcut("Ctrl+,", self.open_settings)
+        shortcut("Ctrl+D", self.toggle_theme)
+        for keys, index in (("Ctrl+1", 0), ("Ctrl+2", 2), ("Ctrl+3", 3), ("Ctrl+4", 4)):
+            shortcut(keys, lambda idx=index: self._navigate(idx))
+
+    def _navigate(self, index: int):
+        self.stack.setCurrentIndex(index)
+        self._set_active_nav(index)
+
+    def _restore_window_state(self):
+        raw = settings.get("geometry", "")
+        if raw:
+            try:
+                self.restoreGeometry(QByteArray.fromBase64(raw.encode("ascii")))
+            except Exception:
+                pass
+
+    def closeEvent(self, event):
+        try:
+            encoded = bytes(self.saveGeometry().toBase64()).decode("ascii")
+            settings.set("geometry", encoded, notify=False)
+        except Exception:
+            pass
+        if getattr(self, "_monitor_active", False) and self.continuous_monitor:
+            self.continuous_monitor.stop()
+        if hasattr(self, "ta_worker") and self.ta_worker.isRunning():
+            self.ta_worker.stop()
+        super().closeEvent(event)
+
+    # --------------------------------------------------------------- toasts
+    def _place_toast(self):
+        width = min(460, self.width() - 80)
+        self.toast.setFixedWidth(width)
+        self.toast.move(self.width() - width - 24, self.height() - 74)
+
+    def _notify(self, message: str):
+        self.statusBar().showMessage(message)
+        if not settings.get("notifications", True):
+            return
+        self.toast.setText(message)
+        self.toast.adjustSize()
+        self._place_toast()
+        self.toast.show()
+        self.toast.raise_()
+        self._toast_timer.stop()
+        self._toast_timer.start(2800)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if hasattr(self, "toast") and not self.toast.isHidden():
+            self._place_toast()
 
     def _build_ui(self):
         central = QWidget()
@@ -540,93 +655,102 @@ class MainWindow(QMainWindow):
 
         root_layout.addWidget(body, stretch=1)
 
-        self.statusBar().showMessage("Ready.")
+        self.statusBar().showMessage(tr("Ready."))
         self.statusBar().setStyleSheet("color: #555; font-size: 11px;")
+
+        self.toast = QLabel("", self)
+        self.toast.setObjectName("toast")
+        self.toast.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.toast.hide()
+        self._toast_timer = QTimer(self)
+        self._toast_timer.setSingleShot(True)
+        self._toast_timer.timeout.connect(self.toast.hide)
 
     def _build_sidebar(self):
         sidebar = QWidget()
-        sidebar.setFixedWidth(56)
+        sidebar.setFixedWidth(190)
         sidebar.setStyleSheet("""
             QWidget {
                 background-color: #080808;
                 border-right: 1px solid #1a1a1a;
             }
         """)
+        self.sidebar = sidebar
         layout = QVBoxLayout(sidebar)
-        layout.setContentsMargins(4, 8, 4, 8)
+        layout.setContentsMargins(8, 12, 8, 12)
         layout.setSpacing(4)
+
+        brand = QLabel("NETLENS")
+        brand.setStyleSheet(
+            "color: #ff4d5f; font-size: 11px; letter-spacing: 2px; padding: 4px 12px 10px 12px;"
+        )
+        layout.addWidget(brand)
 
         assets = os.path.join(os.path.dirname(__file__), "../img", "icons")
 
-        def make_btn(icon_file, tooltip):
+        def make_btn(icon_file, label, index):
             icon_path = os.path.join(assets, icon_file)
-            btn = QPushButton()
+            btn = QPushButton(tr(label))
             btn.setIcon(load_colored_svg(icon_path, "#666666", size=22))
-            btn.setIconSize(QSize(20, 20))
-            btn.setToolTip(tooltip)
-            btn.setFixedSize(48, 48)
+            btn.setIconSize(QSize(22, 22))
+            btn.setObjectName("nav_btn")
             btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-            btn.setStyleSheet("""
-                QPushButton {
-                    background-color: transparent;
-                    border: none;
-                    border-radius: 0px;
-                }
-                QPushButton:hover {
-                    background-color: #111111;
-                }
-            """)
+            btn.clicked.connect(lambda: self._navigate(index))
+            self._tr_register(btn, label)
             return btn, icon_path
 
-        btn_home,  path_home  = make_btn("home.svg",     "Home")
-        btn_scan,  path_scan  = make_btn("eye.svg", "Port Scan")
-        btn_graph, path_graph = make_btn("network2.svg",    "Network Graph")
-        btn_attack, path_attack = make_btn("attack.svg", "Attack Surface")
-        btn_traffic, path_traffic = make_btn("traffic.svg", "Traffic Analyzer")
+        btn_home, path_home = make_btn("home.svg", "Home", 0)
+        btn_scan, path_scan = make_btn("eye.svg", "Port Scan", 1)
+        btn_graph, path_graph = make_btn("network2.svg", "Network Graph", 2)
+        btn_attack, path_attack = make_btn("attack.svg", "Attack Surface", 3)
+        btn_traffic, path_traffic = make_btn("traffic.svg", "Traffic Analyzer", 4)
 
         self.nav_btns = [
-            (btn_home,  path_home),
-            (btn_scan,  path_scan),
+            (btn_home, path_home),
+            (btn_scan, path_scan),
             (btn_graph, path_graph),
             (btn_attack, path_attack),
-            (btn_traffic, path_traffic)
+            (btn_traffic, path_traffic),
         ]
 
-        def navigate(index):
-            self.stack.setCurrentIndex(index)
-            self._set_active_nav(index)
-
-        btn_home.clicked.connect(lambda: navigate(0))
-        btn_scan.clicked.connect(lambda: navigate(1))
-        btn_graph.clicked.connect(lambda: navigate(2))
-        btn_traffic.clicked.connect(lambda: navigate(4))
-        btn_attack.clicked.connect(lambda: navigate(3))
-
-        for btn, path in self.nav_btns:
-            layout.addWidget(btn)
-
-        self._set_active_nav(0)
+        # Port Scan remains available from the toolbar and shortcuts.
+        btn_scan.hide()
+        for index in (0, 2, 3, 4):
+            layout.addWidget(self.nav_btns[index][0])
 
         layout.addStretch()
+        hint = QLabel("F5  ·  Ctrl+,  ·  Ctrl+D")
+        hint.setStyleSheet("color: #444444; font-size: 9px; padding: 8px 12px;")
+        layout.addWidget(hint)
+
+        self._set_active_nav(0)
         return sidebar
 
     def _set_active_nav(self, index):
         for i, (btn, path) in enumerate(self.nav_btns):
-            color = "#ffcc66" if i == index else "#666666"
-            btn.setIcon(load_colored_svg(path, color))
+            active = i == index
+            btn.setObjectName("nav_btn_active" if active else "nav_btn")
+            color = self._theme.accent if active else self._theme.text_muted
+            btn.setIcon(load_colored_svg(path, color, size=22))
+            btn.style().unpolish(btn)
+            btn.style().polish(btn)
 
     def _build_toolbar(self):
         toolbar = QWidget()
-        toolbar.setFixedHeight(56)
+        toolbar.setFixedHeight(64)
+        toolbar.setStyleSheet("""
+            QWidget { background-color: #080808; border-bottom: 1px solid #1a1a1a; }
+        """)
         layout = QHBoxLayout(toolbar)
         layout.setContentsMargins(16, 0, 16, 0)
+        layout.setSpacing(10)
 
         title = QLabel("NetLens")
         title.setObjectName("title_label")
 
         self.subnet_label = QLineEdit()
         self.subnet_label.setObjectName("subnet_label")
-        self.subnet_label.setPlaceholderText("subnet, IP or range")
+        self.subnet_label.setPlaceholderText(tr("subnet, IP or range"))
         self.subnet_label.setFixedWidth(210)
         self.subnet_label.setStyleSheet("""
                 QLineEdit#subnet_label {
@@ -641,6 +765,7 @@ class MainWindow(QMainWindow):
                     border-bottom: 1px solid #ff4d5f;
                 }
         """)
+        self._tr_register(self.subnet_label, "subnet, IP or range", "placeholder")
 
         self.iface_selector = QComboBox()
         self.iface_selector.setFocusPolicy(Qt.FocusPolicy.NoFocus)
@@ -668,22 +793,60 @@ class MainWindow(QMainWindow):
         self._load_interfaces()
         self.iface_selector.currentIndexChanged.connect(self._on_iface_changed)
 
-        self.scan_button = QPushButton("[ SCAN ]")
+        flat_style = """
+            QPushButton {
+                background-color: transparent;
+                color: #aaaaaa;
+                border: 1px solid #222222;
+                border-radius: 6px;
+                padding: 6px 12px;
+                font-size: 11px;
+            }
+            QPushButton:hover { color: #ff4d5f; border-color: #ff4d5f; }
+        """
+
+        self.btn_port_scan = QPushButton(tr("[ PORT SCAN ]"))
+        self.btn_port_scan.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.btn_port_scan.clicked.connect(lambda: self._navigate(1))
+        self._tr_register(self.btn_port_scan, "[ PORT SCAN ]")
+
+        self.scan_button = QPushButton(tr("[ SCAN ]"))
         self.scan_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.scan_button.setToolTip(tr("Scan local subnet (F5)"))
         self.scan_button.clicked.connect(self._start_scan)
+        self._tr_register(self.scan_button, "[ SCAN ]")
+
+        self.theme_button = QPushButton("LIGHT")
+        self.theme_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.theme_button.setStyleSheet(flat_style)
+        self.theme_button.clicked.connect(self.toggle_theme)
+
+        self.settings_button = QPushButton(tr("Settings"))
+        self.settings_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.settings_button.setStyleSheet(flat_style)
+        self.settings_button.setToolTip(tr("Open settings (Ctrl+,)"))
+        self.settings_button.clicked.connect(self.open_settings)
+        self._tr_register(self.settings_button, "Settings")
 
         layout.addWidget(title)
         layout.addSpacing(16)
         layout.addWidget(self.subnet_label)
-        layout.addSpacing(12)
+        layout.addSpacing(10)
         layout.addWidget(self.iface_selector)
         layout.addStretch()
+        layout.addWidget(self.btn_port_scan)
         layout.addWidget(self.scan_button)
+        layout.addWidget(self.theme_button)
+        layout.addWidget(self.settings_button)
 
+        self._update_theme_button()
         return toolbar
 
     def _load_interfaces(self):
-        interfaces = get_network_interfaces()
+        try:
+            interfaces = get_network_interfaces()
+        except Exception:
+            interfaces = []
         self.interfaces = interfaces
 
         self.iface_selector.blockSignals(True)
@@ -692,14 +855,31 @@ class MainWindow(QMainWindow):
         for iface in interfaces:
             self.iface_selector.addItem(f"{iface['name']} {iface['ip']}", userData=iface)
 
+        saved_iface = settings.get("interface", "")
+        if saved_iface:
+            for i in range(self.iface_selector.count()):
+                data = self.iface_selector.itemData(i)
+                if isinstance(data, dict) and data.get("name") == saved_iface:
+                    self.iface_selector.setCurrentIndex(i)
+                    break
         self.iface_selector.blockSignals(False)
 
-    def _on_iface_changed(self,index):
+        saved_subnet = settings.get("subnet", "")
+        if saved_subnet:
+            self.subnet_label.setText(saved_subnet)
+        elif self.iface_selector.currentIndex() >= 0:
+            self._on_iface_changed(self.iface_selector.currentIndex())
+
+    def _on_iface_changed(self, index):
         iface = self.iface_selector.itemData(index)
         if not iface:
             return
+        if isinstance(iface, dict):
+            settings.set("interface", iface.get("name", ""), notify=False)
         try:
-            self.subnet_label.setText(get_local_subnet(iface["name"]))
+            subnet = get_local_subnet(iface["name"])
+            self.subnet_label.setText(subnet)
+            settings.set("subnet", subnet, notify=False)
         except Exception:
             self.subnet_label.clear()
 
@@ -775,13 +955,14 @@ class MainWindow(QMainWindow):
         layout.setContentsMargins(12,12,12,12)
         layout.setSpacing(6)
 
-        target_label = QLabel("TARGET")
+        target_label = QLabel(tr("TARGET"))
         target_label.setStyleSheet("""
                 color: #ff4d5f;
                 font-size: 11px;
                 letter-spacing: 2px;
         """)
         layout.addWidget(target_label)
+        self._tr_register(target_label, "TARGET")
 
         self.scan_target = QLineEdit()
         self.scan_target.setPlaceholderText("192.168.1.1")
@@ -858,17 +1039,19 @@ class MainWindow(QMainWindow):
             layout.addWidget(sep)
             layout.addSpacing(4)
 
-            sec_label = QLabel(section_name)
+            sec_label = QLabel(tr(section_name))
             sec_label.setStyleSheet("""
                     color: #ff4d5f;
                     font-size: 11px;
                     letter-spacing: 2px;
             """)
             layout.addWidget(sec_label)
+            self._tr_register(sec_label, section_name)
             layout.addSpacing(2)
 
             for flag, description in options:
-                cb = QCheckBox(f"{description}")
+                cb = QCheckBox(tr(description))
+                self._tr_register(cb, description)
                 cb.setFocusPolicy(Qt.FocusPolicy.NoFocus)
                 cb.setToolTip(flag)
                 cb.setStyleSheet("""
@@ -901,9 +1084,10 @@ class MainWindow(QMainWindow):
         layout.addWidget(sep)
         layout.addSpacing(4)
 
-        custom_label = QLabel("CUSTOM FLAGS")
+        custom_label = QLabel(tr("CUSTOM FLAGS"))
         custom_label.setStyleSheet("color: #ff4d5f; font-size: 11px; letter-spacing: 2px;")
         layout.addWidget(custom_label)
+        self._tr_register(custom_label, "CUSTOM FLAGS")
 
         self.custom_flags = QLineEdit()
         self.custom_flags.setPlaceholderText("-p 80,443 --script http-title")
@@ -923,16 +1107,18 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.custom_flags)
         layout.addSpacing(12)
 
-        self.btn_run_scan = QPushButton("[ RUN SCAN ]")
+        self.btn_run_scan = QPushButton(tr("[ RUN SCAN ]"))
         self.btn_run_scan.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.btn_run_scan.clicked.connect(self._run_nmap_scan)
         layout.addWidget(self.btn_run_scan)
+        self._tr_register(self.btn_run_scan, "[ RUN SCAN ]")
 
-        self.btn_export_scan = QPushButton("[ EXPORT SCAN ]")
+        self.btn_export_scan = QPushButton(tr("[ EXPORT SCAN ]"))
         self.btn_export_scan.setStyleSheet("QPushButton:pressed {font-size: 12px;}")
         self.btn_export_scan.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.btn_export_scan.setDisabled(True)
         self.btn_export_scan.clicked.connect(self._export_scan)
+        self._tr_register(self.btn_export_scan, "[ EXPORT SCAN ]")
 
         layout.addSpacing(6)
         layout.addWidget(self.btn_export_scan)
@@ -960,7 +1146,8 @@ class MainWindow(QMainWindow):
         layout.setContentsMargins(0,0,0,0)
         layout.setSpacing(0)
 
-        self.scan_cmd_label = QLabel("// no active scan.")
+        self.scan_cmd_label = QLabel(tr("// no active scan."))
+        self._tr_register(self.scan_cmd_label, "// no active scan.")
         self.scan_cmd_label.setStyleSheet("""
                 background-color: #080808;
                 color: #444444;
@@ -982,14 +1169,14 @@ class MainWindow(QMainWindow):
                     padding: 12px;
                 }
         """)
-        self.scan_output.setPlaceholderText("// select options and run scan...")
+        self.scan_output.setPlaceholderText(tr("// select options and run scan..."))
         layout.addWidget(self.scan_output, stretch=1)
         return container
 
     def _run_nmap_scan(self):
         target = self.scan_target.text().strip()
         if not target:
-            self.scan_output.append("// error: no target specified")
+            self.scan_output.append(tr("// error: no target specified"))
             return
 
         cmd = ["nmap"]
@@ -1014,7 +1201,7 @@ class MainWindow(QMainWindow):
         self.scan_output.clear()
         self.scan_output.append(f"// {''.join(cmd)}\n")
 
-        self.btn_run_scan.setText("[ STOP ]")
+        self.btn_run_scan.setText(tr("[ STOP ]"))
         self.btn_run_scan.clicked.disconnect()
         self.btn_run_scan.clicked.connect(self._stop_nmap_scan)
 
@@ -1027,14 +1214,14 @@ class MainWindow(QMainWindow):
         if hasattr(self, 'action_worker') and self.action_worker.isRunning():
             self.action_worker.finished.disconnect()
             self.action_worker.terminate()
-        self.scan_output.append("\n// Interrupted.")
+        self.scan_output.append("\n" + tr("// Interrupted."))
         self.btn_export_scan.setDisabled(True)
         self.btn_run_scan.setText("[ RUN SCAN ]")
         self.btn_run_scan.clicked.disconnect()
         self.btn_run_scan.clicked.connect(self._run_nmap_scan)
 
     def _on_nmap_finished(self):
-        self.scan_output.append("\n// Done.")
+        self.scan_output.append("\n" + tr("// Done."))
         self.btn_export_scan.setDisabled(False)
         self.btn_run_scan.setText("[ RUN SCAN ]")
         self.btn_run_scan.clicked.disconnect()
@@ -1052,16 +1239,17 @@ class MainWindow(QMainWindow):
         header_layout = QHBoxLayout(header)
         header_layout.setContentsMargins(12,0,12,0)
 
-        header_label = QLabel("// network topology graph")
+        header_label = QLabel(tr("// network topology graph"))
         header_label.setStyleSheet("color: #444444; font-size: 11px; padding-right: 10px; padding-left: 10px;")
         header_layout.addWidget(header_label)
+        self._tr_register(header_label, "// network topology graph")
         header_layout.addSpacing(10)
 
         self.btn_export_graph = QComboBox()
         self.btn_export_graph.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.btn_export_graph.addItem("EXPORT")
-        self.btn_export_graph.addItem("CSV", userData="csv")
-        self.btn_export_graph.addItem("PNG", userData="png")
+        self.btn_export_graph.addItem(tr("EXPORT"))
+        self.btn_export_graph.addItem(tr("CSV"), userData="csv")
+        self.btn_export_graph.addItem(tr("PNG"), userData="png")
         self.btn_export_graph.setFixedWidth(120)
         self.btn_export_graph.setStyleSheet("""
                 QComboBox {
@@ -1112,7 +1300,8 @@ class MainWindow(QMainWindow):
         header_layout.addWidget(self.live_interval)
         header_layout.addSpacing(10)
 
-        self.btn_live = QPushButton("[ LIVE ]")
+        self.btn_live = QPushButton(tr("[ LIVE ]"))
+        self._tr_register(self.btn_live, "[ LIVE ]")
         self.btn_live.setFixedWidth(80)
         self.btn_live.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.btn_live.setCheckable(True)
@@ -1143,7 +1332,8 @@ class MainWindow(QMainWindow):
 
         header_layout.addSpacing(10)
 
-        self.btn_monitor = QPushButton("[ CONTINUOUS ]")
+        self.btn_monitor = QPushButton(tr("[ CONTINUOUS ]"))
+        self._tr_register(self.btn_monitor, "[ CONTINUOUS ]")
         self.btn_monitor.setFixedWidth(110)
         self.btn_monitor.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.btn_monitor.setCheckable(True)
@@ -1191,7 +1381,7 @@ class MainWindow(QMainWindow):
         if self.btn_monitor.isChecked():
             subnet = self._resolve_subnet()
             if not subnet:
-                self.statusBar().showMessage("No subnet available for continuous monitoring.")
+                self._notify(tr("No subnet available for continuous monitoring."))
                 self.btn_monitor.setChecked(False)
                 return
             self._monitor_active = True
@@ -1204,30 +1394,32 @@ class MainWindow(QMainWindow):
                 interval=60,
                 callback=self._on_continuous_update
             )
-            self.statusBar().showMessage("Continuous monitoring active — 60s refresh")
+            self._notify(tr("Continuous monitoring active — 60s refresh"))
         else:
             self._monitor_active = False
             if self.continuous_monitor:
                 self.continuous_monitor.stop()
                 self.continuous_monitor = None
-            self.statusBar().showMessage("Continuous monitoring stopped.")
+            self._notify(tr("Continuous monitoring stopped."))
 
     def _on_continuous_update(self, hosts):
         if hasattr(self, 'graph_view') and self.graph_ready:
             self._update_graph(hosts)
             self.last_hosts = hosts
-            self.statusBar().showMessage(f"Continuous update — {len(hosts)} devices")
+            self._notify(tr("Continuous update — {n} devices").format(n=len(hosts)))
 
     def _toggle_live(self):
         if self.btn_live.isChecked():
             interval = self.live_interval.currentData() * 1000
             self.live_timer.start(interval)
             self.live_interval.setDisabled(False)
-            self.statusBar().showMessage(f"Live monitoring active — refresh every {self.live_interval.currentText()}")
+            self._notify(tr("Live monitoring active — refresh every {interval}").format(
+                interval=self.live_interval.currentText()
+            ))
         else:
             self.live_timer.stop()
             self.live_interval.setDisabled(True)
-            self.statusBar().showMessage("Live Monitoring Stopped.")
+            self._notify(tr("Live Monitoring Stopped."))
 
     def _live_scan(self):
         if hasattr(self, 'live_worker') and self.live_worker.isRunning():
@@ -1235,7 +1427,7 @@ class MainWindow(QMainWindow):
 
         subnet = self._resolve_subnet()
         if not subnet:
-            self.statusBar().showMessage("No subnet available for live scan.")
+            self._notify(tr("No subnet available for live scan."))
             return
 
         self.live_worker = ScanWorker(subnet, self._selected_iface_name())
@@ -1245,8 +1437,9 @@ class MainWindow(QMainWindow):
     def _on_live_scan_finished(self, hosts):
         self._update_graph(hosts)
         self.last_hosts = hosts
-        self.statusBar().showMessage(
-        f"Live update — {len(hosts)} devices — {self.live_interval.currentText()} refresh")
+        self._notify(tr("Live update — {n} devices — {interval} refresh").format(
+            n=len(hosts), interval=self.live_interval.currentText()
+        ))
 
     def _export_graph(self, index):
         if index == 0:
@@ -1254,7 +1447,7 @@ class MainWindow(QMainWindow):
 
         fmt = self.btn_export_graph.itemData(index)
         if not hasattr(self, 'last_hosts') or not self.last_hosts:
-            self.statusBar().showMessage("No scan data to export.")
+            self._notify(tr("No scan data to export."))
             self.btn_export_graph.setCurrentIndex(0)
             return
 
@@ -1280,7 +1473,7 @@ class MainWindow(QMainWindow):
             writer.writeheader()
             writer.writerows(self.last_hosts)
 
-        self.statusBar().showMessage(f"Graph (csv) exported in {path}")
+        self._notify(tr("Graph (csv) exported in {path}").format(path=path))
 
     def _export_graph_png(self):
         path, _ = QFileDialog.getSaveFileName(
@@ -1294,10 +1487,11 @@ class MainWindow(QMainWindow):
 
         pixmap = self.graph_view.grab()
         pixmap.save(path, "PNG")
-        self.statusBar().showMessage(f"Graph (png) exported to {path}")
+        self._notify(tr("Graph (png) exported to {path}").format(path=path))
 
     def _on_graph_loaded(self, ok):
         self.graph_ready = True
+        self._apply_graph_theme()
         if hasattr(self, '_pending_graph_data'):
             self._update_graph(self._pending_graph_data)
 
@@ -1322,7 +1516,7 @@ class MainWindow(QMainWindow):
             writer.writeheader()
             for p in self._ta_packets:
                 writer.writerow({k: p[k] for k in ["n","time","src","dst","proto","port","size"]})
-        self.statusBar().showMessage(f"Traffic exported to {path}")
+        self._notify(tr("Traffic exported to {path}").format(path=path))
 
     def _build_trafficAnalyzer_page(self):
         page = QWidget()
@@ -1337,13 +1531,15 @@ class MainWindow(QMainWindow):
         left_layout.setContentsMargins(8, 8, 8, 8)
         left_layout.setSpacing(4)
 
-        dev_label = QLabel("DEVICES")
+        dev_label = QLabel(tr("DEVICES"))
         dev_label.setStyleSheet("color: #444; font-size: 10px; letter-spacing: 2px;")
         left_layout.addWidget(dev_label)
+        self._tr_register(dev_label, "DEVICES")
 
         self.ta_device_list = QTableWidget()
         self.ta_device_list.setColumnCount(2)
-        self.ta_device_list.setHorizontalHeaderLabels(["IP", "PKTS"])
+        self.ta_device_list.setHorizontalHeaderLabels([tr("IP"), tr("PKTS")])
+        self._tr_register(self.ta_device_list, ["IP", "PKTS"], "headers")
         self.ta_device_list.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         self.ta_device_list.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Fixed)
         self.ta_device_list.setColumnWidth(1, 50)
@@ -1354,7 +1550,8 @@ class MainWindow(QMainWindow):
         self.ta_device_list.itemClicked.connect(self._ta_filter_by_device)
         left_layout.addWidget(self.ta_device_list, stretch=1)
 
-        btn_clear_filter = QPushButton("[ SHOW ALL ]")
+        btn_clear_filter = QPushButton(tr("[ SHOW ALL ]"))
+        self._tr_register(btn_clear_filter, "[ SHOW ALL ]")
         btn_clear_filter.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         btn_clear_filter.setStyleSheet("""
             QPushButton {
@@ -1382,12 +1579,14 @@ class MainWindow(QMainWindow):
         header_layout = QHBoxLayout(header)
         header_layout.setContentsMargins(12, 0, 12, 0)
 
-        header_label = QLabel("// traffic analyzer")
+        header_label = QLabel(tr("// traffic analyzer"))
         header_label.setStyleSheet("color: #444444; font-size: 11px;")
         header_layout.addWidget(header_label)
+        self._tr_register(header_label, "// traffic analyzer")
         header_layout.addStretch()
 
-        self.btn_start_capture = QPushButton("[ START ]")
+        self.btn_start_capture = QPushButton(tr("[ START ]"))
+        self._tr_register(self.btn_start_capture, "[ START ]")
         self.btn_start_capture.setFixedWidth(80)
         self.btn_start_capture.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.btn_start_capture.clicked.connect(self._ta_start)
@@ -1406,7 +1605,8 @@ class MainWindow(QMainWindow):
         header_layout.addWidget(self.btn_start_capture)
         header_layout.addSpacing(6)
 
-        self.btn_stop_capture = QPushButton("[ STOP ]")
+        self.btn_stop_capture = QPushButton(tr("[ STOP ]"))
+        self._tr_register(self.btn_stop_capture, "[ STOP ]")
         self.btn_stop_capture.setFixedWidth(80)
         self.btn_stop_capture.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.btn_stop_capture.setEnabled(False)
@@ -1426,7 +1626,8 @@ class MainWindow(QMainWindow):
         header_layout.addWidget(self.btn_stop_capture)
         header_layout.addSpacing(6)
 
-        self.btn_clear_capture = QPushButton("[ CLEAR ]")
+        self.btn_clear_capture = QPushButton(tr("[ CLEAR ]"))
+        self._tr_register(self.btn_clear_capture, "[ CLEAR ]")
         self.btn_clear_capture.setFixedWidth(80)
         self.btn_clear_capture.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.btn_clear_capture.clicked.connect(self._ta_clear)
@@ -1444,7 +1645,8 @@ class MainWindow(QMainWindow):
         header_layout.addWidget(self.btn_clear_capture)
         header_layout.addSpacing(6)
 
-        self.btn_ta_export = QPushButton("[ EXPORT CSV ]")
+        self.btn_ta_export = QPushButton(tr("[ EXPORT CSV ]"))
+        self._tr_register(self.btn_ta_export, "[ EXPORT CSV ]")
         self.btn_ta_export.setFixedWidth(120)
         self.btn_ta_export.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.btn_ta_export.setEnabled(False)
@@ -1470,13 +1672,14 @@ class MainWindow(QMainWindow):
         filter_layout = QHBoxLayout(filter_bar)
         filter_layout.setContentsMargins(12, 0, 12, 0)
 
-        filter_label = QLabel("FILTER:")
+        filter_label = QLabel(tr("FILTER:"))
+        self._tr_register(filter_label, "FILTER:")
         filter_label.setStyleSheet("color: #444; font-size: 10px;")
         filter_layout.addWidget(filter_label)
         filter_layout.addSpacing(8)
 
         self.ta_filter = QLineEdit()
-        self.ta_filter.setPlaceholderText("IP, protocol, port or hostname...")
+        self.ta_filter.setPlaceholderText(tr("IP, protocol, port or hostname..."))
         self.ta_filter.setStyleSheet("""
             QLineEdit {
                 background-color: #0d0d0d;
@@ -1494,9 +1697,9 @@ class MainWindow(QMainWindow):
 
         self.ta_table = QTableWidget()
         self.ta_table.setColumnCount(7)
-        self.ta_table.setHorizontalHeaderLabels([
-            "#", "TIME", "SRC", "DST", "PROTO", "PORT", "SIZE"
-        ])
+        ta_headers = ["#", "TIME", "SRC", "DST", "PROTO", "PORT", "SIZE"]
+        self.ta_table.setHorizontalHeaderLabels([tr(h) for h in ta_headers])
+        self._tr_register(self.ta_table, ta_headers, "headers")
         self.ta_table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
         self.ta_table.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
         for col, w in [(0, 50), (1, 80), (4, 60), (5, 60), (6, 60)]:
@@ -1513,7 +1716,7 @@ class MainWindow(QMainWindow):
         """)
         right_layout.addWidget(self.ta_table, stretch=1)
 
-        self.ta_status = QLabel("// ready — press [ START ] to begin capture")
+        self.ta_status = QLabel(tr("// ready — press [ START ] to begin capture"))
         self.ta_status.setStyleSheet("""
             background-color: #080808;
             color: #333333;
@@ -1546,7 +1749,7 @@ class MainWindow(QMainWindow):
 
         self.btn_start_capture.setEnabled(False)
         self.btn_stop_capture.setEnabled(True)
-        self.ta_status.setText(f"// capturing on {iface['name']}...")
+        self.ta_status.setText(tr("// capturing on {iface}...").format(iface=iface['name']))
         self.ta_status.setStyleSheet("""
             background-color: #080808;
             color: #00ccff;
@@ -1586,7 +1789,7 @@ class MainWindow(QMainWindow):
         self.ta_table.setRowCount(0)
         self.ta_device_list.setRowCount(0)
         self.btn_ta_export.setEnabled(False)
-        self.ta_status.setText("// cleared — press [ START ] to begin capture")
+        self.ta_status.setText(tr("// cleared — press [ START ] to begin capture"))
 
     def _ta_on_packet(self, pkt: dict):
         if not hasattr(self, '_ta_packets'):
@@ -1624,9 +1827,9 @@ class MainWindow(QMainWindow):
 
         if self._ta_packet_count % 20 == 0 or self._ta_packet_count <= 5:
             self._ta_update_device_list()
-            self.ta_status.setText(
-                f"// {self._ta_packet_count} packets captured — {elapsed:.1f}s"
-            )
+            self.ta_status.setText(tr("// {n} packets captured — {elapsed}s").format(
+                n=self._ta_packet_count, elapsed=f"{elapsed:.1f}"
+            ))
             if self._ta_packet_count > 0:
                 self.btn_ta_export.setEnabled(True)
 
@@ -1705,9 +1908,10 @@ class MainWindow(QMainWindow):
         )
         if hasattr(self, '_ta_packet_count'):
             self.ta_status.setText(
-                f"// showing {visible_count} of {self._ta_packet_count} packets"
-                if text else
-                f"// {self._ta_packet_count} packets captured"
+                tr("// showing {visible} of {total} packets").format(
+                    visible=visible_count, total=self._ta_packet_count
+                ) if text else
+                tr("// {n} packets captured").format(n=self._ta_packet_count)
             )
 
     def _ta_on_finished(self):
@@ -1719,7 +1923,9 @@ class MainWindow(QMainWindow):
         self.table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.table.customContextMenuRequested.connect(self._show_menu)
         self.table.setColumnCount(4)
-        self.table.setHorizontalHeaderLabels(["IP", "MAC", "VENDOR", "HOSTNAME"])
+        home_headers = ["IP", "MAC", "VENDOR", "HOSTNAME"]
+        self.table.setHorizontalHeaderLabels([tr(h) for h in home_headers])
+        self._tr_register(self.table, home_headers, "headers")
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
@@ -1739,9 +1945,9 @@ class MainWindow(QMainWindow):
 
         menu = QMenu()
 
-        portScan_action = QAction("Send to port scan", self)
-        ta_action = QAction("Send to Traffic Analyzer", self)
-        as_action = QAction("Send to Attack Surface", self)
+        portScan_action = QAction(tr("Send to port scan"), self)
+        ta_action = QAction(tr("Send to Traffic Analyzer"), self)
+        as_action = QAction(tr("Send to Attack Surface"), self)
 
         portScan_action.triggered.connect(lambda: (self.stack.setCurrentIndex(1), self.scan_target.setText(ip), self._set_active_nav(1)))
         ta_action.triggered.connect(lambda: (self.stack.setCurrentIndex(4), self.ta_filter.setText(ip), self._set_active_nav(4)))
@@ -1760,9 +1966,10 @@ class MainWindow(QMainWindow):
         layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(8)
 
-        title = QLabel("DEVICE INFO")
+        title = QLabel(tr("DEVICE INFO"))
         title.setStyleSheet("color: #ff4d5f; font-size: 11px; letter-spacing: 2px;")
         layout.addWidget(title)
+        self._tr_register(title, "DEVICE INFO")
 
         sep = QWidget()
         sep.setFixedHeight(1)
@@ -1772,8 +1979,8 @@ class MainWindow(QMainWindow):
 
         self.detail_ip = QLabel("IP: —")
         self.detail_mac = QLabel("MAC: —")
-        self.detail_hostname= QLabel("HOSTNAME: —")
-        self.detail_vendor  = QLabel("VENDOR: —")
+        self.detail_hostname = QLabel(f"{tr('HOSTNAME')}: —")
+        self.detail_vendor = QLabel(f"{tr('VENDOR')}: —")
 
         for label in [self.detail_ip, self.detail_mac,
                       self.detail_hostname, self.detail_vendor]:
@@ -1789,14 +1996,19 @@ class MainWindow(QMainWindow):
         layout.addWidget(sep2)
         layout.addSpacing(8)
 
-        actions_label = QLabel("ACTIONS")
+        actions_label = QLabel(tr("ACTIONS"))
         actions_label.setStyleSheet("color: #ff4d5f; font-size: 11px; letter-spacing: 2px;")
         layout.addWidget(actions_label)
+        self._tr_register(actions_label, "ACTIONS")
         layout.addSpacing(4)
 
-        self.btn_ping      = QPushButton("[ PING ]")
-        self.btn_portscan  = QPushButton("[ PORT SCAN ]")
-        self.btn_traceroute = QPushButton("[ TRACEROUTE ]")
+        self.btn_ping      = QPushButton(tr("[ PING ]"))
+        self.btn_portscan  = QPushButton(tr("[ PORT SCAN ]"))
+        self.btn_traceroute = QPushButton(tr("[ TRACEROUTE ]"))
+        for btn, key in ((self.btn_ping, "[ PING ]"),
+                         (self.btn_portscan, "[ PORT SCAN ]"),
+                         (self.btn_traceroute, "[ TRACEROUTE ]")):
+            self._tr_register(btn, key)
 
         self.btn_ping.clicked.connect(self._run_ping)
         self.btn_traceroute.clicked.connect(self._run_traceroute)
@@ -1814,7 +2026,7 @@ class MainWindow(QMainWindow):
                 padding: 8px;
             }
         """)
-        self.output_box.setPlaceholderText("// output here")
+        self.output_box.setPlaceholderText(tr("// output here"))
         layout.addWidget(self.output_box, stretch=1)
 
         for btn in [self.btn_ping, self.btn_traceroute,self.btn_portscan]:
@@ -1838,8 +2050,8 @@ class MainWindow(QMainWindow):
 
         self.detail_ip.setText(f"IP: {ip}")
         self.detail_mac.setText(f"MAC: {mac}")
-        self.detail_vendor.setText(f"VENDOR: {vendor}")
-        self.detail_hostname.setText(f"HOSTNAME: {hostname}")
+        self.detail_vendor.setText(f"{tr('VENDOR')}: {vendor}")
+        self.detail_hostname.setText(f"{tr('HOSTNAME')}: {hostname}")
 
         for btn in [self.btn_ping, self.btn_portscan, self.btn_traceroute]:
             btn.setStyleSheet("""
@@ -1863,19 +2075,20 @@ class MainWindow(QMainWindow):
     def _start_scan(self):
         target = self._resolve_subnet()
         if not target:
-            self.statusBar().showMessage("No subnet available — select an interface with an IP or enter one manually.")
+            self._notify(tr("No subnet available — select an interface with an IP or enter one manually."))
             return
 
         self.scan_button.setEnabled(False)
         self.btn_export_graph.setEnabled(False)
         self.table.setRowCount(0)
         self.subnet_label.setText(target)
+        settings.set("subnet", target, notify=False)
 
         if is_target_fully_local(target):
-            self.statusBar().showMessage("Scanning...")
+            self._notify(tr("Scanning..."))
             self.worker = ScanWorker(target, self._selected_iface_name())
         else:
-            self.statusBar().showMessage("Scanning routed range (traceroute cartography)...")
+            self._notify(tr("Scanning routed range (traceroute cartography)..."))
             self.worker = RangeScanWorker(target, self._selected_iface_name())
         self.worker.finished.connect(self._on_scan_finished)
         self.worker.start()
@@ -1892,7 +2105,7 @@ class MainWindow(QMainWindow):
     def _on_scan_finished(self, hosts):
         self._populate_table(hosts)
         self.last_hosts = hosts
-        self.statusBar().showMessage(f"{len(hosts)} device found.")
+        self._notify(tr("{n} device found.").format(n=len(hosts)))
         self.scan_button.setEnabled(True)
         self._update_graph(hosts)
         self.btn_export_graph.setDisabled(False)
@@ -2069,7 +2282,7 @@ class MainWindow(QMainWindow):
         ip = self.table.item(row, 0).text()
 
         self.output_box.clear()
-        self.output_box.append(f"// ping {ip}\n")
+        self.output_box.append(tr("// ping {ip}").format(ip=ip) + "\n")
 
         if platform.system() == "Windows":
             cmd = ["ping", "-n", "4", ip]
@@ -2079,7 +2292,7 @@ class MainWindow(QMainWindow):
         self.action_worker = ActionWorker(cmd)
         self.action_worker.output.connect(self.output_box.append)
         self.action_worker.finished.connect(
-            lambda: self.output_box.append("\n// done.")
+            lambda: self.output_box.append("\n" + tr("// done."))
         )
         self.action_worker.start()
 
@@ -2090,9 +2303,9 @@ class MainWindow(QMainWindow):
         ip = self.table.item(row, 0).text()
 
         self.output_box.clear()
-        self.output_box.append(f"// traceroute {ip}\n")
+        self.output_box.append(tr("// traceroute {ip}").format(ip=ip) + "\n")
 
-        self.btn_traceroute.setText("[ STOP ]")
+        self.btn_traceroute.setText(tr("[ STOP ]"))
         self.btn_traceroute.clicked.disconnect()
         self.btn_traceroute.clicked.connect(self._stop_action)
 
@@ -2110,14 +2323,14 @@ class MainWindow(QMainWindow):
         if hasattr(self, 'action_worker') and self.action_worker.isRunning():
             self.action_worker.finished.disconnect()
             self.action_worker.terminate()
-        self.output_box.append("\n// interrupted.")
-        self.btn_traceroute.setText("[ TRACEROUTE ]")
+        self.output_box.append("\n" + tr("// interrupted."))
+        self.btn_traceroute.setText(tr("[ TRACEROUTE ]"))
         self.btn_traceroute.clicked.disconnect()
         self.btn_traceroute.clicked.connect(self._run_traceroute)
 
     def _on_action_finished(self):
-        self.output_box.append("\n// done.")
-        self.btn_traceroute.setText("[ TRACEROUTE ]")
+        self.output_box.append("\n" + tr("// done."))
+        self.btn_traceroute.setText(tr("[ TRACEROUTE ]"))
         self.btn_traceroute.clicked.disconnect()
         self.btn_traceroute.clicked.connect(self._run_traceroute)
 
@@ -2135,9 +2348,10 @@ class MainWindow(QMainWindow):
         left_layout.setContentsMargins(10, 10, 10, 10)
         left_layout.setSpacing(6)
 
-        as_label = QLabel("TARGET")
+        as_label = QLabel(tr("TARGET"))
         as_label.setStyleSheet("color: #ff4d5f; font-size: 11px; letter-spacing: 2px;")
         left_layout.addWidget(as_label)
+        self._tr_register(as_label, "TARGET")
 
         self.as_target = QLineEdit()
         self.as_target.setPlaceholderText("192.168.1.1")
@@ -2154,7 +2368,8 @@ class MainWindow(QMainWindow):
         """)
         left_layout.addWidget(self.as_target)
 
-        self.as_scan_btn = QPushButton("[ ANALYZE ]")
+        self.as_scan_btn = QPushButton(tr("[ ANALYZE ]"))
+        self._tr_register(self.as_scan_btn, "[ ANALYZE ]")
         self.as_scan_btn.setDisabled(True)
         self.as_scan_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.as_scan_btn.setStyleSheet("""
@@ -2205,7 +2420,8 @@ class MainWindow(QMainWindow):
 
         self.as_target.textChanged.connect(_on_as_target_changed)
 
-        self.as_export_btn = QPushButton("[ EXPORT CSV ]")
+        self.as_export_btn = QPushButton(tr("[ EXPORT CSV ]"))
+        self._tr_register(self.as_export_btn, "[ EXPORT CSV ]")
         self.as_export_btn.setDisabled(True)
         self.as_export_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.as_export_btn.setStyleSheet("""
@@ -2256,13 +2472,16 @@ class MainWindow(QMainWindow):
         sep.setStyleSheet("background-color: #1a1a1a; margin-top: 4px; margin-bottom: 4px;")
         left_layout.addWidget(sep)
 
-        history_label = QLabel("HISTORY")
+        history_label = QLabel(tr("HISTORY"))
         history_label.setStyleSheet("color: #444444; font-size: 10px; letter-spacing: 2px;")
         left_layout.addWidget(history_label)
+        self._tr_register(history_label, "HISTORY")
 
         self.as_history = QTableWidget()
         self.as_history.setColumnCount(2)
-        self.as_history.setHorizontalHeaderLabels(["TARGET", "RISK"])
+        as_history_headers = ["TARGET", "RISK"]
+        self.as_history.setHorizontalHeaderLabels([tr(h) for h in as_history_headers])
+        self._tr_register(self.as_history, as_history_headers, "headers")
         self.as_history.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         self.as_history.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Fixed)
         self.as_history.setColumnWidth(1, 60)
@@ -2285,7 +2504,8 @@ class MainWindow(QMainWindow):
         right_layout.setContentsMargins(0, 0, 0, 0)
         right_layout.setSpacing(0)
 
-        self.as_header = QLabel("// attack surface — select a target")
+        self.as_header = QLabel(tr("// attack surface — select a target"))
+        self._tr_register(self.as_header, "// attack surface — select a target")
         self.as_header.setFixedHeight(36)
         self.as_header.setStyleSheet("""
             background-color: #080808;
@@ -2304,14 +2524,16 @@ class MainWindow(QMainWindow):
         ports_layout.setContentsMargins(0, 0, 0, 0)
         ports_layout.setSpacing(0)
 
-        ports_label = QLabel("  OPEN PORTS")
+        ports_label = QLabel("  " + tr("OPEN PORTS"))
         ports_label.setFixedHeight(24)
         ports_label.setStyleSheet("background-color: #0a0a0a; color: #555555; font-size: 10px; letter-spacing: 2px; border-bottom: 1px solid #111;")
         ports_layout.addWidget(ports_label)
 
         self.as_ports_table = QTableWidget()
         self.as_ports_table.setColumnCount(5)
-        self.as_ports_table.setHorizontalHeaderLabels(["PORT", "PROTO", "SERVICE", "VERSION", "RISK"])
+        as_port_headers = ["PORT", "PROTO", "SERVICE", "VERSION", "RISK"]
+        self.as_ports_table.setHorizontalHeaderLabels([tr(h) for h in as_port_headers])
+        self._tr_register(self.as_ports_table, as_port_headers, "headers")
         self.as_ports_table.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
         self.as_ports_table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Fixed)
         self.as_ports_table.setColumnWidth(0, 70)
@@ -2333,14 +2555,16 @@ class MainWindow(QMainWindow):
         cve_layout.setContentsMargins(0, 0, 0, 0)
         cve_layout.setSpacing(0)
 
-        cve_label = QLabel("  VULNERABILITIES / CVE")
+        cve_label = QLabel("  " + tr("VULNERABILITIES / CVE"))
         cve_label.setFixedHeight(24)
         cve_label.setStyleSheet("background-color: #0a0a0a; color: #555555; font-size: 10px; letter-spacing: 2px; border-bottom: 1px solid #111; border-top: 1px solid #111;")
         cve_layout.addWidget(cve_label)
 
         self.as_cve_table = QTableWidget()
         self.as_cve_table.setColumnCount(5)
-        self.as_cve_table.setHorizontalHeaderLabels(["CVE ID", "CVSS", "PORT", "SERVICE", "DETAIL"])
+        as_cve_headers = ["CVE ID", "CVSS", "PORT", "SERVICE", "DETAIL"]
+        self.as_cve_table.setHorizontalHeaderLabels([tr(h) for h in as_cve_headers])
+        self._tr_register(self.as_cve_table, as_cve_headers, "headers")
         self.as_cve_table.horizontalHeader().setSectionResizeMode(4, QHeaderView.ResizeMode.Stretch)
         self.as_cve_table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Fixed)
         self.as_cve_table.setColumnWidth(0, 140)
@@ -2361,7 +2585,7 @@ class MainWindow(QMainWindow):
         splitter.setSizes([300, 200])
         right_layout.addWidget(splitter, stretch=1)
 
-        self.as_status = QLabel("// ready")
+        self.as_status = QLabel(tr("// ready"))
         self.as_status.setStyleSheet("""
             background-color: #080808;
             color: #333333;
@@ -2412,12 +2636,12 @@ class MainWindow(QMainWindow):
             for c in result["cves"]:
                 writer.writerow([c["id"], c["cvss"], c["port"], c["service"], c["detail"]])
 
-        self.statusBar().showMessage(f"Attack surface exported to {path}")
+        self._notify(tr("Attack surface exported to {path}").format(path=path))
 
     def _as_start_scan(self):
         target = self.as_target.text().strip()
         if not target or not is_valid_target(target):
-            self.as_status.setText("// error: invalid target — use a valid IP, CIDR or hostname")
+            self.as_status.setText(tr("// error: invalid target — use a valid IP, CIDR or hostname"))
             self.as_status.setStyleSheet("""
                 background-color: #080808;
                 color: #ff4444;
@@ -2429,10 +2653,10 @@ class MainWindow(QMainWindow):
         self.scanning = True
         self.as_target.setDisabled(True)
         self.as_scan_btn.setEnabled(False)
-        self.as_scan_btn.setText("[ SCANNING... ]")
+        self.as_scan_btn.setText(tr("[ SCANNING... ]"))
         self.as_ports_table.setRowCount(0)
         self.as_cve_table.setRowCount(0)
-        self.as_status.setText(f"// scanning {target}...")
+        self.as_status.setText(tr("// scanning {target}...").format(target=target))
         self.as_status.setStyleSheet("""
             background-color: #080808;
             color: #ff4d5f;
@@ -2478,7 +2702,7 @@ class MainWindow(QMainWindow):
         self.scanning = False
         self.as_target.setDisabled(False)
         self.as_scan_btn.setEnabled(True)
-        self.as_scan_btn.setText("[ ANALYZE ]")
+        self.as_scan_btn.setText(tr("[ ANALYZE ]"))
 
         QTimer.singleShot(700, lambda: self.as_progress_bar.setVisible(False))
 
@@ -2564,7 +2788,7 @@ class MainWindow(QMainWindow):
             risk_summary = "CLEAN"
             color = "#ffcc66"
 
-        self.as_status.setText(f"// scan complete — max risk: {risk_summary}")
+        self.as_status.setText(tr("// scan complete — max risk: {risk}").format(risk=risk_summary))
         self.as_status.setStyleSheet(f"""
             background-color: #080808;
             color: {color};
@@ -2631,6 +2855,7 @@ if __name__ == "__main__":
         check_root()
     os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = "--no-sandbox --disable-gpu --disable-software-rasterizer"
     os.environ["QTWEBENGINE_DISABLE_SANDBOX"] = "1"
+    set_language(settings.get("language", "en"))
     app = QApplication(sys.argv)
     logo = LogoIniziale()
     logo.show()

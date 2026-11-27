@@ -4,9 +4,9 @@ import json
 import os
 import sys
 
-__version__ = "1.0.2"
-
 sys.path.insert(0, os.path.join(os.path.dirname(__file__)))
+
+from core.version import __version__
 
 
 def _check_root():
@@ -132,6 +132,10 @@ def cmd_gui(_args):
 
     from PyQt6.QtCore import QTimer
     from PyQt6.QtWidgets import QApplication
+
+    from core.settings import settings
+    from ui.i18n import set_language
+    set_language(settings.get("language", "en"))
 
     from ui.app import LogoIniziale, MainWindow
 

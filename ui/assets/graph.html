@@ -3,19 +3,35 @@
 <head>
   <meta charset="utf-8">
 <style>
+  :root {
+    --bg: #0d0d0d;
+    --surface: #111111;
+    --border: #1a1a1a;
+    --border-strong: #333333;
+    --text: #e0e0e0;
+    --text-dim: #aaaaaa;
+    --text-muted: #666666;
+    --text-faint: #444444;
+    --accent: #ff4d5f;
+    --accent-soft: #ff4d5f22;
+    --accent-bg: #3d141c;
+    --edge-client: #1a1a1a;
+    --edge-backbone: #00ccff2a;
+    --edge-uplink: #222222;
+  }
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { background-color: #0d0d0d; overflow: hidden; }
+  body { background-color: var(--bg); overflow: hidden; }
   #graph { width: 100vw; height: 100vh; }
 
   .vis-tooltip {
-    background-color: #111111 !important;
-    border: 1px solid #ff4d5f44 !important;
-    border-radius: 0 !important;
-    color: #e0e0e0 !important;
-    font-family: 'JetBrains Mono', monospace !important;
+    background-color: var(--surface) !important;
+    border: 1px solid var(--accent-soft) !important;
+    border-radius: 6px !important;
+    color: var(--text) !important;
+    font-family: 'Segoe UI', 'JetBrains Mono', monospace !important;
     font-size: 11px !important;
     padding: 10px 12px !important;
-    box-shadow: 0 0 12px #ff4d5f22 !important;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.35) !important;
     max-width: 260px !important;
   }
 
@@ -23,12 +39,13 @@
     position: absolute;
     bottom: 16px;
     left: 16px;
-    background: #111111;
-    border: 1px solid #1a1a1a;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
     padding: 10px 14px;
-    font-family: monospace;
+    font-family: 'Segoe UI', monospace;
     font-size: 11px;
-    color: #555;
+    color: var(--text-muted);
     z-index: 100;
     pointer-events: none;
   }
@@ -51,7 +68,7 @@
     flex-shrink: 0;
   }
   #legend .sep {
-    border-top: 1px solid #1a1a1a;
+    border-top: 1px solid var(--border);
     margin: 6px 0;
   }
 
@@ -59,9 +76,9 @@
     position: absolute;
     top: 10px;
     right: 16px;
-    font-family: monospace;
+    font-family: 'Segoe UI', monospace;
     font-size: 11px;
-    color: #333;
+    color: var(--text-faint);
     pointer-events: none;
   }
 
@@ -69,12 +86,13 @@
     position: absolute;
     top: 10px;
     left: 16px;
-    background: #0e0e0e;
-    border: 1px solid #1a1a1a;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
     padding: 8px 12px;
-    font-family: monospace;
+    font-family: 'Segoe UI', monospace;
     font-size: 10px;
-    color: #444;
+    color: var(--text-muted);
     z-index: 100;
     pointer-events: none;
     min-width: 190px;
@@ -85,17 +103,18 @@
     gap: 16px;
     margin-bottom: 3px;
   }
-  #topo-panel .tp-label { color: #333; }
-  #topo-panel .tp-value { color: #ff4d5f77; text-align: right; font-size: 10px; }
+  #topo-panel .tp-label { color: var(--text-muted); }
+  #topo-panel .tp-value { color: var(--accent); opacity: 0.8; text-align: right; font-size: 10px; }
 
   #layout-btn {
     position: absolute;
     bottom: 16px;
     right: 16px;
-    background: #111111;
-    border: 1px solid #1a1a1a;
-    color: #444;
-    font-family: monospace;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-muted);
+    font-family: 'Segoe UI', monospace;
     font-size: 10px;
     padding: 6px 12px;
     cursor: pointer;
@@ -103,8 +122,8 @@
     letter-spacing: 1px;
     user-select: none;
   }
-  #layout-btn:hover { border-color: #ff4d5f66; color: #ff4d5f88; }
-  #layout-btn.active { border-color: #ff4d5f44; color: #ff4d5f66; }
+  #layout-btn:hover { border-color: var(--accent); color: var(--accent); }
+  #layout-btn.active { border-color: var(--accent-soft); color: var(--accent); }
 </style>
 <link rel="stylesheet" href="vis-network.min.css">
 <script src="vis-network.min.js"></script>
@@ -120,7 +139,7 @@
 </div>
 
 <div id="legend">
-  <div class="item"><div class="dot" style="border-color:#ff4d5f;background:#3d141c"></div> Gateway</div>
+  <div class="item"><div class="dot" style="border-color:var(--accent);background:var(--accent-bg)"></div> Gateway</div>
   <div class="item"><div class="dot" style="border-color:#00ccff;background:#001a33"></div> Router</div>
   <div class="item"><div class="dot" style="border-color:#ff9900;background:#332200"></div> Access Point</div>
   <div class="item"><div class="dot" style="border-color:#00aaff;background:#001a2e"></div> Switch</div>
@@ -129,19 +148,19 @@
   <div class="item"><div class="dot" style="border-color:#ff5599;background:#2e1a2e"></div> Mobile</div>
   <div class="item"><div class="dot" style="border-color:#cc0000;background:#2e0000"></div> Raspberry Pi</div>
   <div class="item"><div class="dot" style="border-color:#9900ff;background:#1a0033"></div> Virtual Machine</div>
-  <div class="item"><div class="dot" style="border-color:#444444;background:#1a1a1a"></div> Unknown</div>
+  <div class="item"><div class="dot" style="border-color:var(--text-muted);background:var(--surface)"></div> Unknown</div>
   <div class="item"><div class="dot" style="border-color:#ffcc00;background:#332b00"></div> Embedded service (default creds risk)</div>
   <div class="sep"></div>
   <div class="item">
-    <div class="edge-sample" style="background:repeating-linear-gradient(90deg,#333 0,#333 4px,transparent 4px,transparent 8px)"></div>
+    <div class="edge-sample" style="background:repeating-linear-gradient(90deg,var(--border-strong) 0,var(--border-strong) 4px,transparent 4px,transparent 8px)"></div>
     Uplink
   </div>
   <div class="item">
-    <div class="edge-sample" style="background:#00ccff44;height:2px"></div>
+    <div class="edge-sample" style="background:var(--edge-backbone);height:2px"></div>
     Backbone
   </div>
   <div class="item">
-    <div class="edge-sample" style="background:#222;height:1px"></div>
+    <div class="edge-sample" style="background:var(--edge-client);height:1px"></div>
     Client link
   </div>
 </div>
@@ -156,6 +175,51 @@ let currentTopology = null;
 let hierarchicalMode = true;
 let subnetsForDraw = [];
 
+// Dark defaults; Python pushes the active palette via applyTheme().
+let palette = {
+  bg: "#0d0d0d",
+  surface: "#111111",
+  border: "#1a1a1a",
+  borderStrong: "#333333",
+  text: "#e0e0e0",
+  textDim: "#aaaaaa",
+  textMuted: "#666666",
+  textFaint: "#444444",
+  accent: "#ff4d5f",
+  accentSoft: "#ff4d5f22",
+  accentBg: "#3d141c",
+  shadow: "rgba(0,0,0,0.6)",
+  edgeClient: "#1a1a1a",
+  edgeBackbone: "#00ccff2a",
+  edgeUplink: "#222222",
+};
+
+function applyTheme(p) {
+  if (!p) return;
+  Object.assign(palette, p);
+  const root = document.documentElement;
+  const vars = {
+    "--bg": p.bg,
+    "--surface": p.surface,
+    "--border": p.border,
+    "--border-strong": p.borderStrong,
+    "--text": p.text,
+    "--text-dim": p.textDim,
+    "--text-muted": p.textMuted,
+    "--text-faint": p.textFaint,
+    "--accent": p.accent,
+    "--accent-soft": p.accentSoft,
+    "--accent-bg": p.accentBg,
+    "--edge-client": p.edgeClient,
+    "--edge-backbone": p.edgeBackbone,
+    "--edge-uplink": p.edgeUplink,
+  };
+  Object.keys(vars).forEach(function(key) {
+    root.style.setProperty(key, vars[key]);
+  });
+  if (currentTopology) _renderTopology(currentTopology);
+}
+
 function toggleLayout() {
   hierarchicalMode = !hierarchicalMode;
   const btn = document.getElementById("layout-btn");
@@ -166,7 +230,7 @@ function toggleLayout() {
 
 function getRoleStyle(role) {
   const styles = {
-    gateway:   { bg: "#3d141c", border: "#ff4d5f", size: 30, label: "GATEWAY" },
+    gateway:   { bg: palette.accentBg, border: palette.accent, size: 30, label: "GATEWAY" },
     router:    { bg: "#001a33", border: "#00ccff", size: 24, label: "ROUTER" },
     ap:        { bg: "#332200", border: "#ff9900", size: 22, label: "ACCESS POINT" },
     switch:    { bg: "#001a2e", border: "#00aaff", size: 22, label: "SWITCH" },
@@ -175,7 +239,7 @@ function getRoleStyle(role) {
     mobile:    { bg: "#2e1a2e", border: "#ff5599", size: 14, label: "MOBILE" },
     raspberry: { bg: "#2e0000", border: "#cc0000", size: 16, label: "RASPBERRY PI" },
     vm:        { bg: "#1a0033", border: "#9900ff", size: 14, label: "VIRTUAL MACHINE" },
-    unknown:   { bg: "#1a1a1a", border: "#444444", size: 14, label: "UNKNOWN" },
+    unknown:   { bg: palette.surface, border: palette.textMuted, size: 14, label: "UNKNOWN" },
   };
   return styles[role] || styles.unknown;
 }
@@ -205,8 +269,8 @@ function makeTooltip(role, device, style) {
   const ttl = device.ttl != null ? device.ttl : "—";
   const osHint = device.os_hint && device.os_hint !== "unknown" ? device.os_hint : "—";
   const snmpRow = device.snmp_desc
-    ? `<div style="color:#888;margin-bottom:2px;margin-top:2px">SNMP</div>
-       <div style="color:#aaaaaa;margin-bottom:0;font-size:10px;word-break:break-all">${device.snmp_desc.substring(0, 80)}${device.snmp_desc.length > 80 ? "…" : ""}</div>`
+    ? `<div style="color:var(--text-dim);margin-bottom:2px;margin-top:2px">SNMP</div>
+       <div style="color:var(--text);margin-bottom:0;font-size:10px;word-break:break-all">${device.snmp_desc.substring(0, 80)}${device.snmp_desc.length > 80 ? "…" : ""}</div>`
     : "";
   const embeddedRow = device.embedded_device
     ? `<div style="color:#ffcc00;margin-bottom:2px;margin-top:2px">EMBEDDED SERVICE</div>
@@ -214,20 +278,20 @@ function makeTooltip(role, device, style) {
     : "";
   el.innerHTML = `
     <div style="color:${style.border};font-weight:bold;margin-bottom:6px;letter-spacing:1px">${style.label}</div>
-    <div style="color:#888;margin-bottom:2px">IP</div>
-    <div style="color:#e0e0e0;margin-bottom:6px">${device.ip}</div>
-    <div style="color:#888;margin-bottom:2px">MAC</div>
-    <div style="color:#e0e0e0;margin-bottom:6px">${device.mac}</div>
-    <div style="color:#888;margin-bottom:2px">VENDOR</div>
-    <div style="color:#e0e0e0;margin-bottom:6px">${device.vendor || "Unknown"}</div>
-    <div style="color:#888;margin-bottom:2px">HOSTNAME</div>
-    <div style="color:#e0e0e0;margin-bottom:6px">${device.hostname}</div>
+    <div style="color:var(--text-dim);margin-bottom:2px">IP</div>
+    <div style="color:var(--text);margin-bottom:6px">${device.ip}</div>
+    <div style="color:var(--text-dim);margin-bottom:2px">MAC</div>
+    <div style="color:var(--text);margin-bottom:6px">${device.mac}</div>
+    <div style="color:var(--text-dim);margin-bottom:2px">VENDOR</div>
+    <div style="color:var(--text);margin-bottom:6px">${device.vendor || "Unknown"}</div>
+    <div style="color:var(--text-dim);margin-bottom:2px">HOSTNAME</div>
+    <div style="color:var(--text);margin-bottom:6px">${device.hostname}</div>
     <div style="display:flex;gap:16px;margin-bottom:6px">
-      <div><div style="color:#888;margin-bottom:2px">TTL</div><div style="color:#e0e0e0">${ttl}</div></div>
-      <div><div style="color:#888;margin-bottom:2px">OS HINT</div><div style="color:#e0e0e0">${osHint}</div></div>
+      <div><div style="color:var(--text-dim);margin-bottom:2px">TTL</div><div style="color:var(--text)">${ttl}</div></div>
+      <div><div style="color:var(--text-dim);margin-bottom:2px">OS HINT</div><div style="color:var(--text)">${osHint}</div></div>
     </div>
-    <div style="color:#888;margin-bottom:2px">OPEN PORTS</div>
-    <div style="color:#e0e0e0;margin-bottom:${(snmpRow || embeddedRow) ? "6px" : "0"}">${ports}</div>
+    <div style="color:var(--text-dim);margin-bottom:2px">OPEN PORTS</div>
+    <div style="color:var(--text);margin-bottom:${(snmpRow || embeddedRow) ? "6px" : "0"}">${ports}</div>
     ${embeddedRow}
     ${snmpRow}
   `;
@@ -236,28 +300,28 @@ function makeTooltip(role, device, style) {
 
 function makeInternetTooltip() {
   const el = document.createElement("div");
-  el.innerHTML = `<div  style="color:#555;font-weight:bold;letter-spacing:1px">INTERNET</div><div style="color:#333;font-size:10px;margin-top:4px">External network uplink</div>`;
+  el.innerHTML = `<div style="color:var(--text-muted);font-weight:bold;letter-spacing:1px">INTERNET</div><div style="color:var(--text-faint);font-size:10px;margin-top:4px">External network uplink</div>`;
   return el;
 }
 
 function getEdgeStyle(type) {
   if (type === "uplink") return {
     dashes: [6, 4],
-    color: { color: "#222222", highlight: "#444444", hover: "#333333" },
+    color: { color: palette.edgeUplink, highlight: palette.borderStrong, hover: palette.textFaint },
     arrows: { to: { enabled: true, scaleFactor: 0.4, type: "arrow" } },
     width: 1,
     smooth: { type: "curvedCW", roundness: 0.2 },
   };
   if (type === "backbone") return {
     dashes: false,
-    color: { color: "#00ccff2a", highlight: "#00ccff88", hover: "#00ccff44" },
+    color: { color: palette.edgeBackbone, highlight: "#00ccff88", hover: "#00ccff44" },
     arrows: { to: { enabled: true, scaleFactor: 0.5, type: "arrow" } },
     width: 2,
     smooth: { type: "curvedCW", roundness: 0.15 },
   };
   return {
     dashes: false,
-    color: { color: "#1a1a1a", highlight: "#ff4d5f44", hover: "#252525" },
+    color: { color: palette.edgeClient, highlight: palette.accentSoft, hover: palette.borderStrong },
     arrows: { to: { enabled: true, scaleFactor: 0.35, type: "arrow" } },
     width: 1,
     smooth: { type: "curvedCW", roundness: 0.12 },
@@ -269,9 +333,9 @@ function buildOptions() {
     return {
       nodes: {
         shape: "dot",
-        font: { color: "#666666", face: "monospace", size: 10 },
+        font: { color: palette.textDim, face: "monospace", size: 10 },
         borderWidth: 2,
-        shadow: { enabled: true, color: "rgba(0,0,0,0.6)", size: 10 },
+        shadow: { enabled: true, color: palette.shadow, size: 10 },
       },
       edges: { shadow: false },
       layout: {
@@ -312,9 +376,9 @@ function buildOptions() {
   return {
     nodes: {
       shape: "dot",
-      font: { color: "#666666", face: "monospace", size: 10 },
+      font: { color: palette.textDim, face: "monospace", size: 10 },
       borderWidth: 2,
-      shadow: { enabled: true, color: "rgba(0,0,0,0.5)", size: 8 },
+      shadow: { enabled: true, color: palette.shadow, size: 8 },
     },
     edges: { shadow: false },
     layout: { hierarchical: { enabled: false } },
@@ -368,8 +432,8 @@ function _drawSubnetBoxes(ctx) {
 
     ctx.save();
     ctx.setLineDash([5, 5]);
-    ctx.strokeStyle = "#ff4d5f18";
-    ctx.fillStyle = "#ff4d5f04";
+    ctx.strokeStyle = palette.accent + "18";
+    ctx.fillStyle = palette.accent + "06";
     ctx.lineWidth = 1;
     const r = 10;
     ctx.beginPath();
@@ -388,7 +452,7 @@ function _drawSubnetBoxes(ctx) {
 
     ctx.setLineDash([]);
     ctx.font = "9px monospace";
-    ctx.fillStyle = "#ff4d5f40";
+    ctx.fillStyle = palette.accent + "55";
     ctx.fillText(snet.network || "", x1 + 6, y1 + 13);
     ctx.restore();
   });
@@ -425,12 +489,12 @@ function _renderTopology(topology) {
     shape: "dot",
     size: 18,
     color: {
-      background: "#0d0d0d",
-      border: "#222222",
-      highlight: { background: "#111111", border: "#333333" },
-      hover: { background: "#111111", border: "#333333" },
+      background: palette.bg,
+      border: palette.borderStrong,
+      highlight: { background: palette.surface, border: palette.borderStrong },
+      hover: { background: palette.surface, border: palette.borderStrong },
     },
-    font: { color: "#333333", size: 10, face: "monospace" },
+    font: { color: palette.textFaint, size: 10, face: "monospace" },
     title: makeInternetTooltip(),
   });
 
@@ -452,12 +516,12 @@ function _renderTopology(topology) {
       color: {
         background: style.bg,
         border: borderColor,
-        highlight: { background: style.bg, border: "#ff4d5f" },
+        highlight: { background: style.bg, border: palette.accent },
         hover: { background: style.bg, border: borderColor },
       },
       size: style.size,
       font: {
-        color: flagged ? "#ffcc00" : (role === "gateway" ? "#ff4d5f" : (isHighLevel ? "#aaaaaa" : "#666666")),
+        color: flagged ? "#ffcc00" : (role === "gateway" ? palette.accent : (isHighLevel ? palette.textDim : palette.textMuted)),
         size: 10,
         bold: role === "gateway" || flagged,
         face: "monospace",
