@@ -1,10 +1,3 @@
-# Returns the IPv4 address of the *connected* interface that carries the
-# default route. Output is an ASCII IP address so Python can read it back
-# safely regardless of the console codepage.
-#
-# Interfaces in "Disconnected" state are skipped: Windows happily keeps a
-# stale default route for a cable that is physically unplugged, and picking
-# it would send every ARP scan into a dead adapter.
 
 $best = $null
 

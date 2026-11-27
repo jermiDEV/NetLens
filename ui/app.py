@@ -248,8 +248,8 @@ def cvss_to_severity(cvss: float) -> str:
 
 
 class AttackSurfaceWorker(QThread):
-    # QThread already has a finished() signal — use a distinct name so the
-    # payload cannot be lost or confused with the base-class signal.
+
+
     analysis_done = pyqtSignal(dict)
     status_update = pyqtSignal(str)
     port_found = pyqtSignal(dict)
@@ -514,7 +514,7 @@ class MainWindow(QMainWindow):
         elif settings.get("auto_scan", False):
             QTimer.singleShot(1200, self._start_scan)
 
-    # ---------------------------------------------------------------- theme
+
     def _apply_theme(self, mode: str | None = None):
         self._theme_mode = mode or settings.get("theme", "dark")
         self._theme = resolve_theme(self._theme_mode)
@@ -532,9 +532,9 @@ class MainWindow(QMainWindow):
             self._apply_graph_theme()
 
     def _retheme_children(self):
-        # Inline styles use legacy hex placeholders; remap them for the
-        # active palette so dark/light switching works everywhere.  The
-        # original CSS is kept so switching back is lossless.
+
+
+
         for widget in self.findChildren(QWidget):
             css = widget.styleSheet()
             if not css:
@@ -564,7 +564,7 @@ class MainWindow(QMainWindow):
         label = tr("Light") if new_mode == "light" else tr("Dark")
         self._notify(tr("Theme switched to {theme}").format(theme=label))
 
-    # ------------------------------------------------------- settings / i18n
+
     def _tr_register(self, widget, key: str, prop: str = "text") -> None:
         if not hasattr(self, "_tr_registry"):
             self._tr_registry = []
@@ -603,7 +603,7 @@ class MainWindow(QMainWindow):
         dialog.show()
         self._first_run_dialog = dialog
 
-    # ------------------------------------------------------- shortcuts/state
+
     def _install_shortcuts(self):
         def shortcut(sequence: str, callback):
             sc = QShortcut(QKeySequence(sequence), self)
@@ -640,7 +640,7 @@ class MainWindow(QMainWindow):
             self.ta_worker.stop()
         super().closeEvent(event)
 
-    # --------------------------------------------------------------- toasts
+
     def _place_toast(self):
         width = min(460, self.width() - 80)
         self.toast.setFixedWidth(width)
@@ -748,7 +748,7 @@ class MainWindow(QMainWindow):
             (btn_traffic, path_traffic),
         ]
 
-        # Port Scan remains available from the toolbar and shortcuts.
+
         btn_scan.hide()
         for index in (0, 2, 3, 4):
             layout.addWidget(self.nav_btns[index][0])
@@ -942,7 +942,6 @@ class MainWindow(QMainWindow):
             return None
 
     def _selected_iface_name(self):
-        """Friendly name of the interface chosen in the toolbar, or None."""
         iface = self.iface_selector.currentData()
         if isinstance(iface, dict):
             return iface.get("name")
@@ -2298,9 +2297,9 @@ class MainWindow(QMainWindow):
             self._pending_graph_data = hosts
             return
         topology = self._build_topology(hosts)
-        # Pass a JS object literal instead of a quoted JSON string.  Quoting
-        # breaks as soon as a hostname/vendor contains an apostrophe, a
-        # backslash or a newline, which made the graph silently stay empty.
+
+
+
         payload = json.dumps(topology)
         self.graph_view.page().runJavaScript(f"updateGraph({payload});")
 
@@ -2909,7 +2908,7 @@ class MainWindow(QMainWindow):
 if __name__ == "__main__":
     if platform.system() == "Linux":
         check_root()
-    # Keep the software rasterizer: vis.js draws the topology on a canvas.
+
     os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = "--no-sandbox --disable-gpu"
     os.environ["QTWEBENGINE_DISABLE_SANDBOX"] = "1"
     set_language(settings.get("language", "en"))

@@ -1,8 +1,3 @@
-"""Lightweight translation layer for NetLens.
-
-English source strings double as keys, so every call site stays readable.
-Missing RU entries simply fall back to English.
-"""
 from __future__ import annotations
 
 from typing import Any
@@ -10,15 +5,15 @@ from typing import Any
 _LANGUAGE = "en"
 
 RU: dict[str, str] = {
-    # Splash / brand
+
     "Nmap was blind. NetLens sees.": "Nmap был слеп. NetLens видит.",
-    # Navigation
+
     "Home": "Главная",
     "Port Scan": "Сканирование портов",
     "Network Graph": "Карта сети",
     "Attack Surface": "Поверхность атаки",
     "Traffic Analyzer": "Анализатор трафика",
-    # Toolbar
+
     "subnet, IP or range": "подсеть, IP или диапазон",
     "[ SCAN ]": "[ СКАНИРОВАТЬ ]",
     "[ PORT SCAN ]": "[ ПОРТЫ ]",
@@ -29,7 +24,7 @@ RU: dict[str, str] = {
     "Open settings (Ctrl+,)": "Открыть настройки (Ctrl+,)",
     "Toggle light / dark theme (Ctrl+D)": "Переключить светлую / тёмную тему (Ctrl+D)",
     "Scan local subnet (F5)": "Сканировать подсеть (F5)",
-    # Status / toasts
+
     "Ready.": "Готово.",
     "No subnet available — select an interface with an IP or enter one manually.":
         "Подсеть не найдена — выберите адаптер с IP или введите адрес вручную.",
@@ -64,7 +59,7 @@ RU: dict[str, str] = {
         "// ошибка: nmap не найден — установите Nmap и перезапустите NetLens",
     "// error: {message}": "// ошибка: {message}",
     "// error while scanning: {message}": "// ошибка сканирования: {message}",
-    # Home
+
     "DEVICE INFO": "ИНФОРМАЦИЯ ОБ УСТРОЙСТВЕ",
     "ACTIONS": "ДЕЙСТВИЯ",
     "IP: —": "IP: —",
@@ -81,13 +76,13 @@ RU: dict[str, str] = {
     "Send to port scan": "Отправить на сканирование портов",
     "Send to Traffic Analyzer": "Отправить в анализатор трафика",
     "Send to Attack Surface": "Отправить в поверхность атаки",
-    # Shared table headers
+
     "IP": "IP", "MAC": "MAC", "VENDOR": "ПРОИЗВОДИТЕЛЬ", "HOSTNAME": "ИМЯ",
     "PORT": "ПОРТ", "PROTO": "ПРОТОКОЛ", "SERVICE": "СЕРВИС", "VERSION": "ВЕРСИЯ",
     "RISK": "РИСК", "CVE ID": "CVE ID", "DETAIL": "ОПИСАНИЕ", "TIME": "ВРЕМЯ",
     "SRC": "ИСТОЧНИК", "DST": "НАЗНАЧЕНИЕ", "SIZE": "РАЗМЕР", "PKTS": "ПАКЕТЫ",
     "TARGET": "ЦЕЛЬ",
-    # Scan options
+
     "TARGET": "ЦЕЛЬ",
     "SCAN TYPE": "ТИП СКАНИРОВАНИЯ",
     "DETECTION": "ОПРЕДЕЛЕНИЕ",
@@ -138,13 +133,13 @@ RU: dict[str, str] = {
     "// error: no target specified": "// ошибка: цель не указана",
     "// Interrupted.": "// Прервано.",
     "// Done.": "// Готово.",
-    # Graph
+
     "// network topology graph": "// карта топологии сети",
     "EXPORT": "ЭКСПОРТ",
     "CSV": "CSV", "PNG": "PNG",
     "[ LIVE ]": "[ LIVE ]",
     "[ CONTINUOUS ]": "[ НЕПРЕРЫВНО ]",
-    # Attack surface
+
     "[ ANALYZE ]": "[ АНАЛИЗ ]",
     "[ SCANNING... ]": "[ СКАНИРОВАНИЕ... ]",
     "[ EXPORT CSV ]": "[ ЭКСПОРТ CSV ]",
@@ -157,7 +152,7 @@ RU: dict[str, str] = {
         "// ошибка: неверная цель — укажите IP, CIDR или имя хоста",
     "// scanning {target}...": "// сканирование {target}...",
     "// scan complete — max risk: {risk}": "// сканирование завершено — максимальный риск: {risk}",
-    # Traffic analyzer
+
     "DEVICES": "УСТРОЙСТВА",
     "[ SHOW ALL ]": "[ ПОКАЗАТЬ ВСЁ ]",
     "// traffic analyzer": "// анализатор трафика",
@@ -173,7 +168,7 @@ RU: dict[str, str] = {
     "// {n} packets captured — {elapsed}s": "// захвачено пакетов: {n} — {elapsed} с",
     "// showing {visible} of {total} packets": "// показано {visible} из {total} пакетов",
     "// {n} packets captured": "// захвачено пакетов: {n}",
-    # Settings dialog / first run
+
     "Appearance": "Внешний вид",
     "Behavior": "Поведение",
     "Language": "Язык",
@@ -225,7 +220,6 @@ def language() -> str:
 
 
 def tr(text: str, **kwargs: Any) -> str:
-    """Translate ``text`` for the active language and format placeholders."""
     translated = RU.get(text, text) if _LANGUAGE == "ru" else text
     if kwargs:
         try:

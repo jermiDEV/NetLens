@@ -245,7 +245,6 @@ def check_root():
 
 
 def _default_route_iface_name() -> str | None:
-    """Return the OS interface that carries the default route, or None."""
     try:
         if platform.system() == "Windows":
             script = os.path.join(
@@ -264,8 +263,8 @@ def _default_route_iface_name() -> str | None:
                 text=True,
                 timeout=20,
             )
-            # The script prints the IPv4 address of the default-route
-            # interface, which is safe to read back regardless of locale.
+
+
             lines = [ln.strip() for ln in out.splitlines() if ln.strip()]
             if not lines:
                 return None
@@ -324,7 +323,7 @@ def get_local_subnet(iface_name=None) -> str:
             if addr.family != socket.AF_INET:
                 continue
             ip = addr.address
-            # skip loopback and link-local (APIPA) addresses
+
             if ip.startswith("127.") or ip.startswith("169.254."):
                 continue
             net = str(ipaddress.IPv4Network(f"{ip}/{addr.netmask}", strict=False))
@@ -333,15 +332,15 @@ def get_local_subnet(iface_name=None) -> str:
     if not candidates:
         raise RuntimeError("No active interface found.")
 
-    # Prefer the interface that actually carries the default route, so we do
-    # not accidentally scan a VPN/tunnel subnet (e.g. Radmin, Tailscale).
+
+
     primary = _default_route_iface_name()
     if primary:
         for nome, net, _prefix in candidates:
             if nome == primary:
                 return net
 
-    # Otherwise fall back to the most specific (shortest) prefix.
+
     candidates.sort(key=lambda c: c[2], reverse=True)
     return candidates[0][1]
 
@@ -743,11 +742,6 @@ def _enrich_host(host: dict, known_gateway_ip: str | None) -> dict:
 
 
 def resolve_scapy_iface(iface_name=None):
-    """Map a friendly interface name (psutil / Windows) to a scapy device.
-
-    scapy picks its own default interface (often an idle Ethernet adapter),
-    which makes ARP scans silently return nothing on Wi-Fi networks.
-    """
     if not iface_name:
         return None
     for device, iface in conf.ifaces.items():
@@ -757,7 +751,6 @@ def resolve_scapy_iface(iface_name=None):
 
 
 def use_iface(iface_name=None) -> None:
-    """Point scapy at the requested interface, ignoring silently bad names."""
     device = resolve_scapy_iface(iface_name)
     if device:
         conf.iface = device

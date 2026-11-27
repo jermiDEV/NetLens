@@ -1,4 +1,3 @@
-"""Settings and first-run dialogs for NetLens."""
 from __future__ import annotations
 
 from PyQt6.QtCore import Qt, pyqtSignal
@@ -32,7 +31,6 @@ def _fill_interface_combo(combo: QComboBox, with_auto: bool = True) -> None:
 
 
 class SettingsDialog(QDialog):
-    """Full settings editor.  Changes are persisted on OK / Apply only."""
 
     themePreview = pyqtSignal(str)
 
@@ -47,7 +45,7 @@ class SettingsDialog(QDialog):
         self._load()
         self._loading = False
 
-    # ------------------------------------------------------------------ UI
+
     def _build_ui(self) -> None:
         root = QVBoxLayout(self)
         root.setContentsMargins(16, 16, 16, 12)
@@ -179,7 +177,7 @@ class SettingsDialog(QDialog):
         layout.addStretch()
         return tab
 
-    # -------------------------------------------------------------- helpers
+
     def _browse_export(self) -> None:
         path = QFileDialog.getExistingDirectory(self, tr("Export folder"), self.export_edit.text())
         if path:
@@ -229,13 +227,12 @@ class SettingsDialog(QDialog):
         super().accept()
 
     def reject(self) -> None:
-        # Undo the live theme preview without touching persisted settings.
+
         self.themePreview.emit(self._original.get("theme", "dark"))
         super().reject()
 
 
 class FirstRunDialog(QDialog):
-    """Non-modal welcome dialog shown once on a fresh install."""
 
     def __init__(self, parent=None):
         super().__init__(parent)

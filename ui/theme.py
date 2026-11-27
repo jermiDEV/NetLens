@@ -1,9 +1,3 @@
-"""Central theme engine for NetLens.
-
-All colours come from here: the Qt stylesheet, the inline widget styles and
-the WebEngine graph palette.  The accent stays red in both themes (a deeper
-red on light backgrounds to keep contrast).
-"""
 from __future__ import annotations
 
 import re
@@ -87,7 +81,6 @@ THEMES = {"dark": DARK, "light": LIGHT}
 
 
 def system_theme_name() -> str:
-    """Read the Windows 'AppsUseLightTheme' setting; fall back to dark."""
     try:
         import winreg
 
@@ -116,13 +109,13 @@ def get_theme(settings=None) -> Theme:
     return resolve_theme(settings.get("theme", "dark"))
 
 
-# ---------------------------------------------------------------------------
-# Legacy inline-QSS remapping
-# ---------------------------------------------------------------------------
-# These are the old hard-coded hex values used throughout app.py.  Mapping
-# them at runtime means the inline styles follow the active theme without a
-# 200-line edit of every widget.  Semantic colours (TCP blue, CVE blue, ...)
-# are intentionally not in this table.
+
+
+
+
+
+
+
 _SLOT_MAP = {
     "#0d0d0d": "bg",
     "#0e0e0e": "surface",
@@ -174,7 +167,6 @@ def _expand_hex(value: str) -> str:
 
 
 def retheme_css(css: str, theme: Theme) -> str:
-    """Rewrite legacy hex colours in an inline stylesheet for ``theme``."""
 
     def replace(match: re.Match[str]) -> str:
         raw = match.group(1)
@@ -192,9 +184,9 @@ def retheme_css(css: str, theme: Theme) -> str:
     return _HEX_RE.sub(replace, css or "")
 
 
-# ---------------------------------------------------------------------------
-# Application-wide stylesheet
-# ---------------------------------------------------------------------------
+
+
+
 def build_stylesheet(theme: Theme, font_size: int = 13, density: str = "comfortable") -> str:
     pad_y, pad_x = (4, 12) if density == "compact" else (7, 18)
     cell_pad = 4 if density == "compact" else 7
@@ -398,7 +390,6 @@ def build_stylesheet(theme: Theme, font_size: int = 13, density: str = "comforta
 
 
 def graph_palette(theme: Theme) -> dict[str, str]:
-    """Colours pushed into graph.html via ``applyTheme()``."""
     if theme.name == "light":
         edge_client = "#c6ccd4"
         edge_backbone = "#2f9fc0"

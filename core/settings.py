@@ -1,9 +1,3 @@
-"""Persistent application settings for NetLens.
-
-Settings live in %APPDATA%\\NetLens\\settings.json on Windows (with a
-~/.config fallback for development).  Everything that the user can tweak in
-the Settings dialog is stored here so it survives restarts.
-"""
 from __future__ import annotations
 
 import json
@@ -22,12 +16,11 @@ def _settings_dir() -> Path:
 
 
 def _detect_language() -> str:
-    """Follow the Windows display language on first run."""
     try:
         import ctypes
 
         lang_id = ctypes.windll.kernel32.GetUserDefaultUILanguage()
-        if (lang_id & 0xFF) == 0x19:  # Russian (any region)
+        if (lang_id & 0xFF) == 0x19:
             return "ru"
     except Exception:
         pass
@@ -37,19 +30,19 @@ def _detect_language() -> str:
 DEFAULT_LANGUAGE = _detect_language()
 
 DEFAULTS: dict[str, Any] = {
-    "theme": "dark",                  # dark | light | system
-    "language": DEFAULT_LANGUAGE,     # en | ru
+    "theme": "dark",
+    "language": DEFAULT_LANGUAGE,
     "font_size": 13,
-    "density": "comfortable",         # comfortable | compact
-    "interface": "",                  # remembered adapter name
-    "subnet": "",                     # remembered subnet / target
+    "density": "comfortable",
+    "interface": "",
+    "subnet": "",
     "export_dir": "",
     "auto_scan": False,
     "notifications": True,
     "live_interval": 60,
     "scan_timeout": 2.0,
     "first_run_done": False,
-    "geometry": "",                   # base64-encoded window geometry
+    "geometry": "",
 }
 
 _THEME_VALUES = {"dark", "light", "system"}
@@ -58,7 +51,6 @@ _DENSITY_VALUES = {"comfortable", "compact"}
 
 
 class Settings:
-    """Small JSON-backed settings store with change listeners."""
 
     def __init__(self, path: Path | str | None = None):
         self.path = Path(path) if path else (_settings_dir() / "settings.json")
@@ -66,7 +58,7 @@ class Settings:
         self._listeners: list[Callable[[str, Any], None]] = []
         self.load()
 
-    # ------------------------------------------------------------------ IO
+
     def load(self) -> None:
         try:
             raw = json.loads(self.path.read_text(encoding="utf-8"))
@@ -109,7 +101,7 @@ class Settings:
         except (TypeError, ValueError):
             self._data["scan_timeout"] = 2.0
 
-    # --------------------------------------------------------------- access
+
     def get(self, key: str, default: Any = None) -> Any:
         return self._data.get(key, default)
 
@@ -140,7 +132,7 @@ class Settings:
         if notify:
             self._notify("multiple", values)
 
-    # ------------------------------------------------------------ listeners
+
     def changed(self, callback: Callable[[str, Any], None]) -> Callable[[str, Any], None]:
         if callback not in self._listeners:
             self._listeners.append(callback)
@@ -155,7 +147,7 @@ class Settings:
             try:
                 callback(key, value)
             except Exception:
-                # A broken listener must never break the application.
+
                 pass
 
     def reset(self) -> None:

@@ -1,9 +1,3 @@
-"""Console entry point for the NetLens Windows build.
-
-The CLI/GUI implementation lives in ``__main__.py`` so the project can be
-started directly with ``python __main__.py`` as well as through an installed
-``netlens`` command. This shim just hands control to that implementation.
-"""
 
 import os
 import runpy
