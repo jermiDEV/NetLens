@@ -14,7 +14,7 @@
 
 </div>
 
-![NetLens dashboard showing hosts, roles and quick actions](docs/screenshots/dashboard-dark.png)
+![NetLens dashboard showing hosts, roles and quick actions](docs/screenshots/dashboard-dark.png?v=2)
 
 > **NetLens** is a Windows desktop network analyzer that turns raw `nmap` output into an operational picture: what is on the network, what role each host plays, what is exposed, where the weak spots are and how everything is connected.
 >
@@ -146,16 +146,16 @@ venv\Scripts\python.exe __main__.py scan -o csv -f out.csv # CSV file
 ## Screenshots
 
 <p align="center"><b>Network topology · dark theme</b></p>
-<p align="center"><img src="docs/screenshots/topology-dark.png" alt="NetLens topology graph in dark theme" width="760"></p>
+<p align="center"><img src="docs/screenshots/topology-dark.png?v=2" alt="NetLens topology graph in dark theme" width="760"></p>
 
 <p align="center"><b>Attack surface</b></p>
-<p align="center"><img src="docs/screenshots/attack-surface.png" alt="Vulnerability and open-port analysis tab" width="760"></p>
+<p align="center"><img src="docs/screenshots/attack-surface.png?v=2" alt="Vulnerability and open-port analysis tab" width="760"></p>
 
 <p align="center"><b>Traffic analyzer · light theme</b></p>
-<p align="center"><img src="docs/screenshots/traffic-analyzer.png" alt="Live traffic capture and per-device statistics" width="760"></p>
+<p align="center"><img src="docs/screenshots/traffic-analyzer.png?v=2" alt="Live traffic capture and per-device statistics" width="760"></p>
 
 <p align="center"><b>Dashboard · light theme</b></p>
-<p align="center"><img src="docs/screenshots/dashboard-light.png" alt="NetLens dashboard in light theme" width="760"></p>
+<p align="center"><img src="docs/screenshots/dashboard-light.png?v=2" alt="NetLens dashboard in light theme" width="760"></p>
 
 ---
 
