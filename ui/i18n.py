@@ -57,6 +57,13 @@ RU: dict[str, str] = {
     "Settings saved": "Настройки сохранены",
     "Theme switched to {theme}": "Тема переключена: {theme}",
     "Language switched to {language}": "Язык переключён: {language}",
+    "// parsing vulnerabilities...": "// разбор уязвимостей...",
+    "// scan complete": "// сканирование завершено",
+    "// port found: {line}": "// найден порт: {line}",
+    "// error: nmap not found — install Nmap and restart NetLens":
+        "// ошибка: nmap не найден — установите Nmap и перезапустите NetLens",
+    "// error: {message}": "// ошибка: {message}",
+    "// error while scanning: {message}": "// ошибка сканирования: {message}",
     # Home
     "DEVICE INFO": "ИНФОРМАЦИЯ ОБ УСТРОЙСТВЕ",
     "ACTIONS": "ДЕЙСТВИЯ",

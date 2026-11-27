@@ -106,23 +106,30 @@ class LogoIniziale(QSplashScreen):
 
 class ActionWorker(QThread):
     output = pyqtSignal(str)
-    finished = pyqtSignal()
+    error = pyqtSignal(str)
+    scan_done = pyqtSignal()
 
     def __init__(self, cmd: list):
         super().__init__()
         self.cmd = cmd
 
     def run(self):
-        process = subprocess.Popen(
-            self.cmd,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True
-        )
-        for riga in process.stdout:
-            self.output.emit(riga.rstrip())
-        process.wait()
-        self.finished.emit()
+        try:
+            process = subprocess.Popen(
+                self.cmd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True
+            )
+            for riga in process.stdout:
+                self.output.emit(riga.rstrip())
+            process.wait()
+        except FileNotFoundError:
+            self.error.emit(tr("// error: nmap not found — install Nmap and restart NetLens"))
+        except Exception as exc:
+            self.error.emit(tr("// error: {message}").format(message=exc))
+        finally:
+            self.scan_done.emit()
 
 
 class ScanWorker(QThread):
@@ -241,78 +248,103 @@ def cvss_to_severity(cvss: float) -> str:
 
 
 class AttackSurfaceWorker(QThread):
-    finished = pyqtSignal(dict)
+    # QThread already has a finished() signal — use a distinct name so the
+    # payload cannot be lost or confused with the base-class signal.
+    analysis_done = pyqtSignal(dict)
     status_update = pyqtSignal(str)
     port_found = pyqtSignal(dict)
+    error = pyqtSignal(str)
 
     def __init__(self, target: str):
         super().__init__()
         self.target = target
 
+    @staticmethod
+    def _empty_result(target: str) -> dict:
+        return {"target": target, "os": "Unknown", "ports": [], "cves": []}
+
     def run(self):
-        import tempfile, xml.etree.ElementTree as ET
+        import tempfile
 
-        tmp = tempfile.NamedTemporaryFile(suffix=".xml", delete=False)
-        tmp_path = tmp.name
-        tmp.close()
+        tmp_path = None
+        try:
+            tmp = tempfile.NamedTemporaryFile(suffix=".xml", delete=False)
+            tmp_path = tmp.name
+            tmp.close()
 
-        cmd = [
-            "nmap", "-sV", "-O",
-            "--script", "vulners",
-            "--open", "-Pn", "-T4",
-            "-oX", tmp_path,
-            self.target
-        ]
+            cmd = [
+                "nmap", "-sV", "-O",
+                "--script", "vulners",
+                "--open", "-Pn", "-T4",
+                "-oX", tmp_path,
+                self.target
+            ]
 
-        process = subprocess.Popen(
-            cmd,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
-            text=True
-        )
+            process = subprocess.Popen(
+                cmd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                text=True
+            )
 
-        seen_ports = set()
+            seen_ports = set()
 
-        for line in process.stdout:
-            line = line.strip()
-            if not line:
-                continue
+            for line in process.stdout:
+                line = line.strip()
+                if not line:
+                    continue
 
-            if "Scanning" in line or "scan report" in line:
-                self.status_update.emit(f"// {line.lower()}")
-            elif "OS details" in line or "Running:" in line:
-                self.status_update.emit(f"// {line.lower()}")
-            elif "/tcp" in line or "/udp" in line:
-                self.status_update.emit(f"// port found: {line}")
-                match = re.match(r"(\d+)/(tcp|udp)\s+open\s+(\S+)\s*(.*)", line)
-                if match:
-                    portid = match.group(1)
-                    if portid in seen_ports:
-                        continue
-                    seen_ports.add(portid)
-                    proto = match.group(2)
-                    svc = match.group(3)
-                    version = match.group(4).strip()
-                    portnum = int(portid)
-                    if portnum in {21,23,25,110,135,139,445,512,513,514,3389,5900,6379,27017}:
-                        risk = "HIGH"
-                    elif portnum in {22,80,8080,3306,5432,1433,2375,2376,4444}:
-                        risk = "MEDIUM"
-                    else:
-                        risk = "LOW"
-                    self.port_found.emit({
-                        "port": portid, "protocol": proto,
-                        "service": svc, "version": version or "-", "risk": risk,
-                    })
+                if "Scanning" in line or "scan report" in line:
+                    self.status_update.emit(f"// {line.lower()}")
+                elif "OS details" in line or "Running:" in line:
+                    self.status_update.emit(f"// {line.lower()}")
+                elif "/tcp" in line or "/udp" in line:
+                    self.status_update.emit(
+                        tr("// port found: {line}").format(line=line)
+                    )
+                    match = re.match(r"(\d+)/(tcp|udp)\s+open\s+(\S+)\s*(.*)", line)
+                    if match:
+                        portid = match.group(1)
+                        if portid in seen_ports:
+                            continue
+                        seen_ports.add(portid)
+                        proto = match.group(2)
+                        svc = match.group(3)
+                        version = match.group(4).strip()
+                        try:
+                            portnum = int(portid)
+                        except (TypeError, ValueError):
+                            portnum = 0
+                        if portnum in {21,23,25,110,135,139,445,512,513,514,3389,5900,6379,27017}:
+                            risk = "HIGH"
+                        elif portnum in {22,80,8080,3306,5432,1433,2375,2376,4444}:
+                            risk = "MEDIUM"
+                        else:
+                            risk = "LOW"
+                        self.port_found.emit({
+                            "port": portid, "protocol": proto,
+                            "service": svc, "version": version or "-", "risk": risk,
+                        })
 
-        process.wait()
-        self.status_update.emit("// parsing vulnerabilities...")
+            process.wait()
+            self.status_update.emit(tr("// parsing vulnerabilities..."))
 
-        result = self._parse(tmp_path)
-        os.unlink(tmp_path)
+            result = self._parse(tmp_path)
+            self.status_update.emit(tr("// scan complete"))
+            self.analysis_done.emit(result)
 
-        self.status_update.emit("// scan complete")
-        self.finished.emit(result)
+        except FileNotFoundError:
+            self.error.emit(tr("// error: nmap not found — install Nmap and restart NetLens"))
+            self.analysis_done.emit(self._empty_result(self.target))
+        except Exception as exc:
+            self.error.emit(tr("// error while scanning: {message}").format(message=exc))
+            self.analysis_done.emit(self._empty_result(self.target))
+        finally:
+            if tmp_path:
+                try:
+                    os.unlink(tmp_path)
+                except OSError:
+                    pass
 
     def _parse(self, xml_path: str) -> dict:
         import xml.etree.ElementTree as ET
@@ -328,7 +360,7 @@ class AttackSurfaceWorker(QThread):
         try:
             tree = ET.parse(xml_path)
             root = tree.getroot()
-        except (ET.ParseError, FileNotFoundError):
+        except (ET.ParseError, FileNotFoundError, OSError, ValueError):
             return result
 
         host = root.find("host")
@@ -368,7 +400,10 @@ class AttackSurfaceWorker(QThread):
             svc_full    = f"{svc_product} {svc_version}".strip() or "-"
             svc_ostype  = service.get("ostype",  "").lower() if service is not None else ""
 
-            portnum = int(portid)
+            try:
+                portnum = int(portid)
+            except (TypeError, ValueError):
+                portnum = 0
             if portnum in HIGH_RISK_PORTS:
                 risk = "HIGH"
             elif portnum in MEDIUM_RISK_PORTS:
@@ -1207,23 +1242,24 @@ class MainWindow(QMainWindow):
 
         self.action_worker = ActionWorker(cmd)
         self.action_worker.output.connect(self.scan_output.append)
-        self.action_worker.finished.connect(self._on_nmap_finished)
+        self.action_worker.error.connect(self.scan_output.append)
+        self.action_worker.scan_done.connect(self._on_nmap_finished)
         self.action_worker.start()
 
     def _stop_nmap_scan(self):
         if hasattr(self, 'action_worker') and self.action_worker.isRunning():
-            self.action_worker.finished.disconnect()
+            self.action_worker.scan_done.disconnect()
             self.action_worker.terminate()
         self.scan_output.append("\n" + tr("// Interrupted."))
         self.btn_export_scan.setDisabled(True)
-        self.btn_run_scan.setText("[ RUN SCAN ]")
+        self.btn_run_scan.setText(tr("[ RUN SCAN ]"))
         self.btn_run_scan.clicked.disconnect()
         self.btn_run_scan.clicked.connect(self._run_nmap_scan)
 
     def _on_nmap_finished(self):
         self.scan_output.append("\n" + tr("// Done."))
         self.btn_export_scan.setDisabled(False)
-        self.btn_run_scan.setText("[ RUN SCAN ]")
+        self.btn_run_scan.setText(tr("[ RUN SCAN ]"))
         self.btn_run_scan.clicked.disconnect()
         self.btn_run_scan.clicked.connect(self._run_nmap_scan)
 
@@ -2291,7 +2327,8 @@ class MainWindow(QMainWindow):
 
         self.action_worker = ActionWorker(cmd)
         self.action_worker.output.connect(self.output_box.append)
-        self.action_worker.finished.connect(
+        self.action_worker.error.connect(self.output_box.append)
+        self.action_worker.scan_done.connect(
             lambda: self.output_box.append("\n" + tr("// done."))
         )
         self.action_worker.start()
@@ -2316,12 +2353,13 @@ class MainWindow(QMainWindow):
 
         self.action_worker = ActionWorker(cmd)
         self.action_worker.output.connect(self.output_box.append)
-        self.action_worker.finished.connect(self._on_action_finished)
+        self.action_worker.error.connect(self.output_box.append)
+        self.action_worker.scan_done.connect(self._on_action_finished)
         self.action_worker.start()
 
     def _stop_action(self):
         if hasattr(self, 'action_worker') and self.action_worker.isRunning():
-            self.action_worker.finished.disconnect()
+            self.action_worker.scan_done.disconnect()
             self.action_worker.terminate()
         self.output_box.append("\n" + tr("// interrupted."))
         self.btn_traceroute.setText(tr("[ TRACEROUTE ]"))
@@ -2664,6 +2702,7 @@ class MainWindow(QMainWindow):
             padding: 4px 12px;
             border-top: 1px solid #1a1a1a;
         """)
+        self._as_last_error = ""
         self.as_progress_bar.setValue(0)
         self.as_progress_bar.setVisible(True)
         def _tick():
@@ -2679,7 +2718,8 @@ class MainWindow(QMainWindow):
         self.as_worker = AttackSurfaceWorker(target)
         self.as_worker.status_update.connect(self.as_status.setText)
         self.as_worker.port_found.connect(self._as_add_port_realtime)
-        self.as_worker.finished.connect(self._as_on_finished)
+        self.as_worker.error.connect(self._as_on_error)
+        self.as_worker.analysis_done.connect(self._as_on_finished)
         self.as_worker.start()
 
     def _as_add_port_realtime(self, port: dict):
@@ -2693,6 +2733,17 @@ class MainWindow(QMainWindow):
         risk_item = QTableWidgetItem(port["risk"])
         risk_item.setForeground(QColor(risk_colors.get(port["risk"], "#aaaaaa")))
         self.as_ports_table.setItem(row, 4, risk_item)
+
+    def _as_on_error(self, message: str):
+        self._as_last_error = message
+        self.as_status.setText(message)
+        self.as_status.setStyleSheet("""
+            background-color: #080808;
+            color: #ff4444;
+            font-size: 10px;
+            padding: 4px 12px;
+            border-top: 1px solid #1a1a1a;
+        """)
 
     def _as_on_finished(self, result: dict):
         if hasattr(self, '_progress_timer'):
@@ -2712,6 +2763,9 @@ class MainWindow(QMainWindow):
         self._as_display(result)
         self._as_update_history(target, result)
         self.as_export_btn.setEnabled(True)
+        if getattr(self, "_as_last_error", ""):
+            self._as_on_error(self._as_last_error)
+            self._as_last_error = ""
 
     def _as_display(self, result: dict):
         target = result["target"]
