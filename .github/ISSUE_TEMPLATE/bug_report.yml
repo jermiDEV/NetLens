@@ -1,0 +1,77 @@
+name: Сообщить об ошибке
+description: Ошибка в работе NetLens или падение приложения
+title: "[BUG]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Спасибо за сообщение. Проверьте, что проблема воспроизводится на актуальной версии.
+        Не публикуйте реальные MAC-адреса и внутренние IP, если они не нужны для воспроизведения.
+
+  - type: input
+    id: version
+    attributes:
+      label: Версия NetLens
+      description: `venv\Scripts\python.exe __main__.py --version`
+      placeholder: "1.0.2"
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Окружение
+      placeholder: "Windows 11, Python 3.11, Nmap 7.95, Npcap 1.80"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Где возникла проблема
+      options:
+        - "Главная / сканирование"
+        - "Карта сети"
+        - "Поверхность атаки"
+        - "Анализатор трафика"
+        - "Настройки / темы / язык"
+        - "CLI"
+        - "Другое"
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: Что произошло
+      description: Опишите ожидаемое и фактическое поведение.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Шаги воспроизведения
+      placeholder: |
+        1. Запустить run.bat
+        2. Выбрать адаптер ...
+        3. Нажать [ СКАНИРОВАТЬ ]
+        4. Открыть ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Вывод консоли / traceback
+      render: shell
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Подтверждение
+      options:
+        - label: Сканирование выполнялось только в авторизованной сети
+          required: true
