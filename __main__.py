@@ -139,9 +139,9 @@ def cmd_gui(_args):
 
     from ui.app import LogoIniziale, MainWindow
 
-    os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = (
-        "--no-sandbox --disable-gpu --disable-software-rasterizer"
-    )
+    # Software rendering is still required for the vis.js canvas.  Never
+    # combine --disable-gpu with --disable-software-rasterizer.
+    os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = "--no-sandbox --disable-gpu"
     os.environ["QTWEBENGINE_DISABLE_SANDBOX"] = "1"
 
     app = QApplication(sys.argv)

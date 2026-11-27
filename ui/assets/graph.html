@@ -584,11 +584,16 @@ function _renderTopology(topology) {
 
 function updateGraph(topologyJson) {
   let topology;
-  try {
-    topology = JSON.parse(topologyJson);
-  } catch(e) {
-    return;
+  if (typeof topologyJson === "string") {
+    try {
+      topology = JSON.parse(topologyJson);
+    } catch(e) {
+      return;
+    }
+  } else {
+    topology = topologyJson;
   }
+  if (!topology) return;
 
   if (Array.isArray(topology)) {
     topology = {

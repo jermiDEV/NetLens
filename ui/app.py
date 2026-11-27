@@ -2298,9 +2298,11 @@ class MainWindow(QMainWindow):
             self._pending_graph_data = hosts
             return
         topology = self._build_topology(hosts)
-        data = json.dumps(topology)
-        data = data.replace("'", "\'")
-        self.graph_view.page().runJavaScript(f"updateGraph('{data}')")
+        # Pass a JS object literal instead of a quoted JSON string.  Quoting
+        # breaks as soon as a hostname/vendor contains an apostrophe, a
+        # backslash or a newline, which made the graph silently stay empty.
+        payload = json.dumps(topology)
+        self.graph_view.page().runJavaScript(f"updateGraph({payload});")
 
     def _go_to_scan(self):
         self._set_active_nav(1)
@@ -2907,7 +2909,8 @@ class MainWindow(QMainWindow):
 if __name__ == "__main__":
     if platform.system() == "Linux":
         check_root()
-    os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = "--no-sandbox --disable-gpu --disable-software-rasterizer"
+    # Keep the software rasterizer: vis.js draws the topology on a canvas.
+    os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = "--no-sandbox --disable-gpu"
     os.environ["QTWEBENGINE_DISABLE_SANDBOX"] = "1"
     set_language(settings.get("language", "en"))
     app = QApplication(sys.argv)
